@@ -425,6 +425,8 @@ sealed interface SignInResult {
  * once the servers' permission runs out.
  */
 data class PinRequest(
+    /** The maker whose PIN this is. An owner with several accounts needs it to know which PIN to enter. */
+    val brand: Brand,
     /** The attempts that the servers allow before they lock the PIN, when known. */
     val attemptsLeft: Int?,
     val previousAttemptWrong: Boolean,

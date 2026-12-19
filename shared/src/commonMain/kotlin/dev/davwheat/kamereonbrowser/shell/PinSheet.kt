@@ -126,7 +126,7 @@ internal fun PinSheetContent(
         verticalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         if (request.stopped) {
-            Text(text = stringResource(Res.string.pin_stopped_title), style = MaterialTheme.typography.titleLarge)
+            Text(text = stringResource(Res.string.pin_stopped_title, request.brand.maker), style = MaterialTheme.typography.titleLarge)
             Text(
                 text = stringResource(Res.string.pin_stopped_body),
                 style = MaterialTheme.typography.bodyLarge,
@@ -149,7 +149,7 @@ internal fun PinSheetContent(
             return@Column
         }
 
-        Text(text = stringResource(Res.string.pin_title), style = MaterialTheme.typography.titleLarge)
+        Text(text = stringResource(Res.string.pin_title, request.brand.maker), style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             Icon(
                 painter = painterResource(UiRes.drawable.sym_lock),

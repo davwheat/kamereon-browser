@@ -1,6 +1,7 @@
 package dev.davwheat.kamereonbrowser.providers.hyundai
 
 import dev.davwheat.kamereonbrowser.data.model.ApiError
+import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.providers.api.ApiException
 import dev.davwheat.kamereonbrowser.providers.api.PinPrompter
 import kotlin.time.Clock
@@ -42,10 +43,10 @@ internal class HyundaiControl(
         while (true) {
             val left = attempts.left
             if (left != null && left <= 1 && !riskAccepted) {
-                if (!prompter.reportStopped(left)) throw ApiException(ApiError(PIN, null, PIN_STOPPED))
+                if (!prompter.reportStopped(Brand.HYUNDAI, left)) throw ApiException(ApiError(PIN, null, PIN_STOPPED))
                 riskAccepted = true
             }
-            val pin = prompter.requestPin(left, previousWrong || left != null)
+            val pin = prompter.requestPin(Brand.HYUNDAI, left, previousWrong || left != null)
                 ?: throw ApiException(ApiError(PIN, null, "The command needs the car's PIN, and you didn't enter it."))
             when (val outcome = requestToken(pin)) {
                 is PinOutcome.Accepted -> {

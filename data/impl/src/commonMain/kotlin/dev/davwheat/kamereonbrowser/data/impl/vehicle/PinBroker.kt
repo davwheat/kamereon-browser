@@ -1,5 +1,6 @@
 package dev.davwheat.kamereonbrowser.data.impl.vehicle
 
+import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.data.model.PinRequest
 import dev.davwheat.kamereonbrowser.providers.api.PinPrompter
 import dev.zacsweers.metro.AppScope
@@ -29,12 +30,11 @@ public class PinBroker : PinPrompter {
 
     private var answer: CompletableDeferred<Answer>? = null
 
-    override suspend fun requestPin(attemptsLeft: Int?, previousAttemptWrong: Boolean): String? = mutex.withLock {
-        (ask(PinRequest(attemptsLeft, previousAttemptWrong)) as? Answer.Pin)?.pin
-    }
+    override suspend fun requestPin(brand: Brand, attemptsLeft: Int?, previousAttemptWrong: Boolean): String? =
+        mutex.withLock { (ask(PinRequest(brand, attemptsLeft, previousAttemptWrong)) as? Answer.Pin)?.pin }
 
-    override suspend fun reportStopped(attemptsLeft: Int?): Boolean = mutex.withLock {
-        ask(PinRequest(attemptsLeft, previousAttemptWrong = true, stopped = true)) == Answer.TryAgain
+    override suspend fun reportStopped(brand: Brand, attemptsLeft: Int?): Boolean = mutex.withLock {
+        ask(PinRequest(brand, attemptsLeft, previousAttemptWrong = true, stopped = true)) == Answer.TryAgain
     }
 
     internal fun submit(pin: String) {

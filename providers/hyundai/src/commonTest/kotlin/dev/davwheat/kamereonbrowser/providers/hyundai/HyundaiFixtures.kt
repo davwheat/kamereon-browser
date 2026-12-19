@@ -1,5 +1,6 @@
 package dev.davwheat.kamereonbrowser.providers.hyundai
 
+import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.providers.api.PinPrompter
 import dev.davwheat.kamereonbrowser.providers.testing.BASE_INSTANT
 import dev.davwheat.kamereonbrowser.providers.testing.MockResponse
@@ -137,12 +138,12 @@ internal class ScriptedPins(vararg answers: String?) : PinPrompter {
     var stopped = false
     var tryAgainWhenStopped = false
 
-    override suspend fun requestPin(attemptsLeft: Int?, previousAttemptWrong: Boolean): String? {
+    override suspend fun requestPin(brand: Brand, attemptsLeft: Int?, previousAttemptWrong: Boolean): String? {
         prompts += attemptsLeft to previousAttemptWrong
         return remaining.removeFirstOrNull()
     }
 
-    override suspend fun reportStopped(attemptsLeft: Int?): Boolean {
+    override suspend fun reportStopped(brand: Brand, attemptsLeft: Int?): Boolean {
         stopped = true
         stoppedWith = attemptsLeft
         return tryAgainWhenStopped

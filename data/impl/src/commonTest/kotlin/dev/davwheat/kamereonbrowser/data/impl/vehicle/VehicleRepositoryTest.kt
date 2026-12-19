@@ -289,7 +289,7 @@ internal class VehicleRepositoryTest {
         val backend = FakeBackend()
         var pinReachedBackend: String? = null
         backend.sendAnswer = {
-            pinReachedBackend = pins.requestPin(attemptsLeft = null, previousAttemptWrong = false)
+            pinReachedBackend = pins.requestPin(Brand.HYUNDAI, attemptsLeft = null, previousAttemptWrong = false)
             "action-1"
         }
         repository.attach(backend)
@@ -304,7 +304,7 @@ internal class VehicleRepositoryTest {
         assertEquals(null, pins.request.value)
         assertTrue(sender.isCompleted)
 
-        val nextSession = backgroundScope.launch { pins.requestPin(attemptsLeft = null, previousAttemptWrong = false) }
+        val nextSession = backgroundScope.launch { pins.requestPin(Brand.HYUNDAI, attemptsLeft = null, previousAttemptWrong = false) }
         runCurrent()
         assertTrue(pins.request.value != null)
         pins.submit("1234")
@@ -437,13 +437,13 @@ internal class VehicleRepositoryTest {
         val hyundai = FakeBackend(brand = Brand.HYUNDAI, vin = OTHER_VIN)
         var pinReachedHyundai: String? = null
         hyundai.sendAnswer = {
-            pinReachedHyundai = pins.requestPin(attemptsLeft = null, previousAttemptWrong = false)
+            pinReachedHyundai = pins.requestPin(Brand.HYUNDAI, attemptsLeft = null, previousAttemptWrong = false)
             "action-1"
         }
         val nissan = FakeBackend()
         var pinReachedNissan: String? = null
         nissan.sendAnswer = {
-            pinReachedNissan = pins.requestPin(attemptsLeft = null, previousAttemptWrong = false)
+            pinReachedNissan = pins.requestPin(Brand.NISSAN, attemptsLeft = null, previousAttemptWrong = false)
             "action-2"
         }
         repository.attach(nissan)
