@@ -1,45 +1,31 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kamereon.kmp.compose)
 }
 
-kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+kotlin {
+    androidLibrary { namespace = "dev.davwheat.kamereonbrowser.ui" }
 
-android {
-    namespace = "dev.davwheat.kamereonbrowser.ui"
-    compileSdk {
-        version =
-            release(rootProject.extra["appCompileSdk"] as Int) {
-                minorApiLevel = rootProject.extra["appCompileSdkMinor"] as Int
-            }
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":data:api"))
+            api(libs.compose.material3)
+            api(libs.compose.ui)
+            api(libs.compose.foundation)
+            api(libs.compose.animation)
+            api(libs.compose.ui.tooling.preview)
+            api(libs.compose.components.resources)
+            api(libs.androidx.graphics.shapes)
+            api(libs.kotlinx.datetime)
+        }
     }
-
-    defaultConfig {
-        minSdk = 26
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures { compose = true }
 }
 
 dependencies {
-    api(project(":data:api"))
-    api(platform(libs.androidx.compose.bom))
-    api(libs.androidx.compose.material3)
-    api(libs.androidx.compose.ui)
-    api(libs.androidx.compose.ui.graphics)
-    api(libs.androidx.compose.ui.tooling.preview)
-    api(libs.androidx.compose.foundation)
-    api(libs.androidx.compose.animation)
-    api(libs.androidx.graphics.shapes)
-    debugImplementation(libs.androidx.compose.ui.tooling)
+    "androidRuntimeClasspath"(libs.compose.ui.tooling)
+}
 
-    testImplementation(libs.junit)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "dev.davwheat.kamereonbrowser.ui.resources"
+    generateResClass = always
 }

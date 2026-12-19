@@ -2,22 +2,25 @@
 
 Lessons from building and debugging clients against these APIs. Each item cost time to find.
 
-## Nissan sign-in on Android
+## Nissan sign-in
 
 - **Custom-scheme redirect.** Without `response_mode=form_post`, OneID answers `302` with `Location: com://wso2.service.nci?code=…`.
   OkHttp doesn't follow a redirect to an unknown scheme, so the code can be read from the `Location` header if automatic
-  redirects are turned off for that call. `URLSession` on Apple platforms fails that request with `NSURLErrorDomain -1002`.
-  With `response_mode=form_post`, the code arrives in a page and no redirect handling is needed. Support both.
+  redirects are turned off for that call. `URLSession` on Apple platforms fails that request with `NSURLErrorDomain -1002`
+  when it follows redirects itself. In Ktor, set `followRedirects = false` on the sign-in client and follow each redirect by
+  hand: that works with both the OkHttp and the Darwin engines. With `response_mode=form_post`, the code arrives in a page
+  and no redirect handling is needed. Support both.
 - **Cookies.** The `authorize` and `commonauth` calls share a session cookie. Use one cookie jar for the sign-in, and clear it, or send
   `prompt=login`, before signing in to a second account.
 - **HTML parsing.** The code page has `name="code"value="…"` with no space between the attributes, and the sign-in page quotes
   `sessionDataKey` with single quotes. A pattern that expects whitespace before an attribute, or only double quotes, fails. Use an
   HTML parser.
 - **Wrong password.** OneID returns the sign-in form again with `200`. Detect the form; there's no error status.
-- **Alternative.** The official app uses a web view and intercepts the redirect. A Custom Tab with an intent filter for
-  `com://wso2.service.nci` does the same without handling the password. The official app declares that scheme too, so Android may
+- **Alternative.** The official app uses a web view and intercepts the redirect. On Android, a Custom Tab with an intent filter for
+  `com://wso2.service.nci` does the same without handling the password. The official app declares that scheme too, so Android might
   ask which app opens it.
-- **Token storage.** Keep the Kamereon refresh token in encrypted storage. On a failed refresh, sign in again.
+- **Token storage.** Keep the Kamereon refresh token in encrypted storage: the Android Keystore on Android, and the Keychain on
+  iOS. On a failed refresh, sign in again.
 - **Concurrent refreshes.** Several screens load at once. Share one in-flight sign-in or refresh between them.
 
 ## Nissan requests
@@ -36,7 +39,7 @@ Lessons from building and debugging clients against these APIs. Each item cost t
 - **Every field is optional.** The Micra omits `plugStatus` and `chargingRemainingTime` when unplugged, and returns them when
   plugged in. Model every attribute as nullable, and give the parser defaults.
 - **Dates.** `lastUpdateTime` comes with milliseconds, with seconds, or with minutes only. Parse with an ISO 8601 parser
-  (`Instant.parse` handles the first two), not with fixed patterns.
+  that makes the seconds optional, not with fixed patterns. `java.time.Instant.parse` handles only the first two forms.
 - **Numbers.** `chargingStatus` is a float (`0.3`). `batteryLevel` is an integer on the cars seen, but read it as a number.
 - **`chargeStatus` and `chargingStatus`.** The older car-adapter `v1` battery response uses `chargeStatus`; `v3` uses `chargingStatus`.
 - **Don't swallow errors.** A battery page that uses `try`/`finally` with no `catch` shows an empty page
@@ -73,6 +76,20 @@ car that stops at 80% shows about 12 kW on a 7.4 kW charger. Ask the owner for t
 - Gigya reports failures in the JSON `statusCode`, with HTTP `200`.
 - `connectedStatus` and `vehicleDetails` can be missing from the vehicle list.
 - The `kcm` paths use `vehicles/{vin}`, and the `kca` paths use `cars/{vin}`.
+- The gateway accepts a command that the car ignores, such as the wrong climate stop action. Confirm a command by reading the
+  car's state again, not by the accepted answer.
+- One Gigya sign-in can hold several accounts, one per brand. Choose the account by its type and status, not by its position.
+- `chargingInstantaneousPower` has no reliable unit across models. See [Car data](./renault.md#car-data).
+
+## Hyundai
+
+- Every value that Hyundai can rotate is in `HyundaiConstants.kt`. When sign-in fails with `9035`, `9036`, or `9037`,
+  update that file from HKC and evcc. See [Rotation risk](./hyundai.md#rotation-risk).
+- A CCI refresh can rotate the refresh token. Store the new tokens before you use them, or a crash between the two loses
+  the session.
+- The vehicle API answers a failure with HTTP `200` and `retCode` `F`. Read `resCode`, not the HTTP status.
+- Hyundai locks the PIN after five wrong attempts. Stop before the last one, and never store the PIN.
+- Status times have no time zone. The app reads them as Central European time, as HKC does for Europe.
 
 ## Open questions
 

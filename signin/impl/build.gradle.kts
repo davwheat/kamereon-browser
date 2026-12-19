@@ -1,51 +1,30 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.kamereon.kmp.compose)
+    alias(libs.plugins.metro)
 }
 
-kotlin { compilerOptions { jvmTarget = JvmTarget.JVM_17 } }
+kotlin {
+    androidLibrary { namespace = "dev.davwheat.kamereonbrowser.signin.impl" }
 
-hilt { enableAggregatingTask = true }
-
-android {
-    namespace = "dev.davwheat.kamereonbrowser.signin.impl"
-    compileSdk {
-        version =
-            release(rootProject.extra["appCompileSdk"] as Int) {
-                minorApiLevel = rootProject.extra["appCompileSdkMinor"] as Int
-            }
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":signin:api"))
+            implementation(project(":data:api"))
+            implementation(project(":app:ui"))
+            implementation(libs.jb.lifecycle.runtime.compose)
+            implementation(libs.jb.lifecycle.viewmodel.compose)
+            implementation(libs.metrox.viewmodel)
+            implementation(libs.metrox.viewmodel.compose)
+        }
     }
-
-    defaultConfig {
-        minSdk = 26
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures { compose = true }
 }
 
 dependencies {
-    implementation(project(":signin:api"))
-    implementation(project(":data:api"))
-    implementation(project(":app:ui"))
+    "androidRuntimeClasspath"(libs.compose.ui.tooling)
+}
 
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.hilt.lifecycleViewmodelCompose)
-    implementation(libs.androidx.hilt.navigationCompose)
-    debugImplementation(libs.androidx.compose.ui.tooling)
-
-    implementation(libs.dagger.hilt.android)
-    ksp(libs.dagger.hilt.compiler)
+compose.resources {
+    publicResClass = false
+    packageOfResClass = "dev.davwheat.kamereonbrowser.signin.impl.resources"
+    generateResClass = always
 }

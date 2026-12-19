@@ -10,3 +10,7 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# kotlinx-datetime names this JDK class, which Android leaves out of its java.time. The library only reaches it
+# for time zones that come from a custom JDK provider, which Android never has.
+-dontwarn java.time.zone.ZoneRulesProvider

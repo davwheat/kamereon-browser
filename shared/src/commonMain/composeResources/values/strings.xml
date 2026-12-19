@@ -1,0 +1,22 @@
+<resources>
+    <string name="destination_car">Car</string>
+    <string name="destination_charge">Charge</string>
+    <string name="destination_climate">Climate</string>
+    <string name="destination_inspect">Inspect</string>
+    <string name="restoring_session">Opening your session</string>
+    <string name="pin_title">Enter the car's PIN</string>
+    <string name="pin_explanation">This car needs its PIN before it accepts commands. The app sends the PIN to the car maker once and doesn't store it, so you enter it again when the car maker asks for it.</string>
+    <string name="pin_label">PIN</string>
+    <string name="pin_send">Send</string>
+    <string name="pin_cancel">Cancel</string>
+    <string name="pin_close">Close</string>
+    <string name="pin_wrong">That PIN isn't right. Check it and try again.</string>
+    <plurals name="pin_attempts_left">
+        <item quantity="one">That PIN isn't right. %1$d attempt is left before the car maker locks the PIN.</item>
+        <item quantity="other">That PIN isn't right. %1$d attempts are left before the car maker locks the PIN.</item>
+    </plurals>
+    <string name="pin_stopped_title">The app stopped asking for the PIN</string>
+    <string name="pin_stopped_body">One more wrong PIN would lock it. Check the PIN in the car maker's own app, and then send the command again.</string>
+    <string name="pin_stopped_warning">If you're sure of the PIN, you can try once more. If it's wrong, the car maker locks the PIN, and only the car maker's own app can unlock it.</string>
+    <string name="pin_try_again">Try once more</string>
+</resources>

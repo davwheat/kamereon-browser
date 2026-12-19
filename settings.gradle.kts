@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -24,9 +25,12 @@ dependencyResolutionManagement {
 
 rootProject.name = "Kamereon Browser"
 include(":app")
+include(":shared")
 include(":app:ui")
 include(":data:api")
 include(":data:impl")
+include(":providers:api", ":providers:net", ":providers:testing")
+include(":providers:nissan", ":providers:renault", ":providers:hyundai", ":providers:demo")
 include(":signin:api", ":signin:impl")
 include(":car:api", ":car:impl")
 include(":charge:api", ":charge:impl")

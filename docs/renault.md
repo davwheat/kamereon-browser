@@ -3,8 +3,9 @@
 The three brands share one sign-in (Gigya) and one gateway to Kamereon. The car data has the same shape as on the Nissan side,
 because both sides front the same Kamereon car adapter.
 
-**Everything in this page is marked Client:** it comes from the source of another client that uses these calls in production, and
-from the tables of the open-source [renault-api](https://github.com/hacf-fr/renault-api) project. Nothing here was checked against a server for these notes.
+**Almost everything in this page is marked Client:** it comes from the source of another client that uses these calls in production,
+and from the tables of the open-source [renault-api](https://github.com/hacf-fr/renault-api) project. The one exception is a **Live** check of the Gigya host and API key with a fake address, described in
+[Hosts and keys](#hosts-and-keys). No call was made with a real account or car.
 
 ## Hosts and keys
 
@@ -14,13 +15,18 @@ from the tables of the open-source [renault-api](https://github.com/hacf-fr/rena
 | Kamereon gateway | `https://api-wired-prod-1-euw1.wrd-aws.com` |
 | MyRenault API | `https://apis.renault.com/myr/api/v1` |
 
-Two keys are required. Their values aren't recorded here. renault-api publishes
-the values per country in its constants file.
+Two keys are required. renault-api publishes the values per country in its
+constants file (`const.py`), and this app uses the European values from there.
 
-| Key | Sent as |
-|---|---|
-| Gigya API key | The form or query field `APIKey` (`apiKey` on `accounts.webSdkBootstrap`) |
-| Kamereon API key | The header `apikey` |
+| Key | Sent as | Value in this app |
+|---|---|---|
+| Gigya API key | The form or query field `APIKey` (`apiKey` on `accounts.webSdkBootstrap`) | renault-api `GIGYA_KEY_EU` |
+| Kamereon API key | The header `apikey` | renault-api `KAMEREON_APIKEY` |
+
+**Live**, December 19, 2026: an `accounts.login` call with the address `nobody@example.invalid` and the `GIGYA_KEY_EU` key
+returned `statusCode` `403`, `errorCode` `403042`, and `errorDetails` `invalid loginID or password` on both
+`https://gigya-prod-eu1.renaultgroup.com` and `https://accounts.eu1.gigya.com`. Both hosts accept the key. The app uses the
+first. A wrong key gives a different error, so this check proves the host and the key, not any account.
 
 A production client sends `country=FR` on every gateway call, whatever the owner's country.
 
@@ -158,7 +164,11 @@ functional errors from the car side, for example `err.func.wired.forbidden`.
 Differences from Nissan:
 
 - The battery timestamp is `timestamp`, not `lastUpdateTime`.
-- `chargingInstantaneousPower` exists. One client divides it by 1,000 to show kW.
+- `chargingInstantaneousPower` exists. The sources disagree about its unit. One client divides it by 1,000 to show kW. renault-api
+  treats it as kW and lists only the Zoé phase 1 (`X101VE`) as reporting watts. This app follows renault-api, and also
+  treats any value above 1,000 as watts, because no car charges at more than 1,000 kW. **Inferred.**
+- `chargeDuration` in the charge history is in minutes on most models (renault-api). This app prefers the start and end dates
+  when both are present.
 - The cockpit is `v1`, and the battery is `v2`.
 
 ### Charging status values
@@ -169,10 +179,17 @@ Differences from Nissan:
 | `0.1` | Waiting for a scheduled charge |
 | `0.2` | Charge ended |
 | `0.3` | Waiting for the current charge |
+| `0.4` | Charging flap open |
 | `1` | Charging |
-| `-1.3`, `-1.5`, `-1.6` | Vehicle-to-grid |
-| `-1.4` | Vehicle-to-load |
+| `-1` | Charge error |
+| `-1.1` | Unavailable |
+| `-1.3` | Vehicle-to-grid: plugged in, waiting |
+| `-1.4` | Vehicle-to-load adapter connected |
+| `-1.5` | Vehicle-to-grid: giving power back |
+| `-1.6` | Vehicle-to-grid: charging |
 | Other negative values | Error or unavailable |
+
+The meanings of `0.4`, `-1`, `-1.1`, and each vehicle-to-grid value come from the `ChargeState` enum of renault-api.
 
 `plugStatus` `1` means plugged in. Any `chargingStatus` at or under `-1.3` is a discharge session.
 
@@ -249,6 +266,44 @@ POST …/commerce/v1/accounts/{accountId}/kamereon/kcm/v1/vehicles/{vin}/charge/
 | `X102VE` | Zoé phase 2 | `kca` `actions/charging-start` | `pause-resume` with `pause` |
 
 None of these was checked on a car.
+
+## What this app implements
+
+The `:providers:renault` module implements this page for all three brands. One sign-in screen lets the owner choose the
+maker, and the brand decides only which account type the app looks for.
+
+| Step | What the app does |
+|---|---|
+| Sign-in | `accounts.login`. `Pending Two-Factor Authentication` (`403101`) starts the emailed code flow. `invalid loginID or password` (`403042`) is a wrong password, and `Account temporarily locked out` (`403120`) is a locked account. |
+| Emailed code | The seven steps of [Two-factor authentication](#two-factor-authentication), with the `gmid` cookie. If `accounts.finalizeRegistration` returns no session, the app calls `accounts.login` again with the password, which it holds in memory only until the code is accepted. |
+| Account | The first account with `accountStatus` `ACTIVE` and `accountType` `MYRENAULT`, `MYDACIA`, or `MYALPINE`, to match the chosen maker. If there's none, sign-in fails with a message that names the account. |
+| Stored session | The Gigya `cookieValue`, the person ID, and the account ID, encrypted on the device. Never the password. |
+| JWT | Asked for with a lifetime of 1,800 seconds, kept until 60 seconds before its `exp` claim, and renewed once after a `401`. When `accounts.getJWT` answers `Unauthorized user` or status `401` or `403`, the app signs the owner out. |
+| Country | `FR` on every call. |
+| Car data | Battery (`v2`), cockpit, location, climate status, charge history, and charge limit, read as described in [Car data](#car-data). |
+| Unsupported data | A `403`, or one of the codes `err.func.wired.forbidden`, `err.func.403`, `err.tech.501`, and `err.func.wired.methodNotAllowed`, marks the section as not available on the car. |
+| Command outcome | The gateway has no action status endpoint, so the app reads the car's state again after a command. If the state doesn't change in time, the command shows as not confirmed. |
+
+The app offers each command only when the car's model code allows it. The table follows renault-api's `models.py`; a model
+code missing from that table gets the default column.
+
+| Command | Default | Exceptions |
+|---|---|---|
+| Start climate | `kca` `actions/hvac-start`, 17 to 27 °C | Not offered on `XHN1ML`, `XHN1SU`, `XJA1VP`, `XJA2VP`, `XJB2CP`, `XJB2SU`, and `XJF2BI` |
+| Stop climate | `actions/hvac-start` with `stop`, then with `cancel` | Not offered on `X071VE`, `XFK1EV`, and `XJF2BI` |
+| Start charge | `kca` `actions/charging-start` | `kcm` `charge/start` on `X071VE` and `XCB1VE`; `pause-resume` with `resume` on `XBG1VE`. Not offered on models that need `ev/settings`, or on models with no charge command. |
+| Stop charge | `kca` `actions/charging-start` with `stop` | `pause-resume` with `pause` on `X102VE` and `XBG1VE`. Not offered on models that have no stop. |
+| Horn and lights | `kca` `actions/horn-lights` with `horn` or `lights` | Not offered on the models that renault-api marks as unsupported, such as `XBG1VE` and `X102VE` |
+| Ask for the position | `kca` `actions/refresh-location` | None |
+| Ask for battery or climate | Not offered | renault-api lists no endpoint |
+| Set the charge limit | Not offered | `soc-levels` can be written, but no source confirms it on a car |
+
+Charge commands are offered only on cars whose `energy` code is `ELEC`, `ELECX`, or `PHEV`, or that don't report one.
+
+The app doesn't send `ev/settings` to start a charge, because that call switches off the owner's charge programs and doesn't turn
+them back on.
+
+**Client** throughout, apart from the host and key check. None of these commands was sent to a car for these notes.
 
 ## Quota
 

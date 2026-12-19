@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_welcome">Your car, from here.</string>
+    <string name="signin_choose_maker">Who makes your car?</string>
+    <string name="signin_choose_maker_intro">You sign in with the account that you use in the maker's app.</string>
+    <string name="signin_maker_description">%1$s, sign in with your %2$s account</string>
+    <string name="signin_intro">Sign in with your %1$s account.</string>
+    <string name="signin_change_maker">Change maker</string>
+    <string name="signin_email">Email</string>
+    <string name="signin_password">Password</string>
+    <string name="signin_show_password">Show password</string>
+    <string name="signin_hide_password">Hide password</string>
+    <string name="signin_action">Sign in</string>
+    <string name="signin_signing_in">Signing in</string>
+    <string name="signin_checking_code">Checking the code</string>
+    <string name="signin_opening_demo">Opening the demo</string>
+    <string name="signin_wrong_credentials">That email and password don't match a %1$s account. Check them and try again.</string>
+    <string name="signin_account_locked">This account is locked after too many sign-in attempts. Wait a while, then try again.</string>
+    <string name="signin_no_account">You signed in, but there's no active %1$s account on this sign-in. Check that you chose the right maker.</string>
+    <string name="signin_failed">Sign-in didn't complete.</string>
+    <string name="signin_stuck">Sign-in didn't complete. Try again.</string>
+    <string name="signin_demo_failed">The demo didn't open. Try again.</string>
+    <string name="signin_reassurance">Your password goes straight to %1$s's sign-in service. This app doesn't store it.</string>
+    <string name="signin_code_title">Check your email</string>
+    <string name="signin_code_sent_to">%1$s sent a code to %2$s. Enter it to finish signing in.</string>
+    <string name="signin_code_sent">%1$s sent a code to your email address. Enter it to finish signing in.</string>
+    <string name="signin_code">Code</string>
+    <string name="signin_code_action">Verify code</string>
+    <string name="signin_code_cancel">Cancel</string>
+    <string name="signin_wrong_code">That code isn't right. Check the latest email and try again.</string>
+    <string name="signin_consent_required">Your email and password are right, but your %1$s account has new terms to accept first. Open the %1$s app, accept the terms, and then sign in here again.</string>
+    <string name="signin_update_required">%1$s changed how its sign-in works, so this version of the app can't sign in. Update the app, and then try again.</string>
+    <string name="signin_code_attempts_exceeded">Too many wrong codes. Sign in again to get a new code.</string>
+    <string name="signin_demo_intro">No car yet? Explore with three example cars. Nothing leaves your phone.</string>
+    <string name="signin_demo_action">Try the demo</string>
+</resources>

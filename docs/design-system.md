@@ -1,7 +1,7 @@
 # Design system
 
-The app uses Material 3 Expressive, with Jetpack Compose Material 3 `1.6.0-alpha03`. This page records the tokens, the components,
-and the rules for using them. The code is in the `:app:ui` module (`dev.davwheat.kamereonbrowser.ui`).
+The app uses Material 3 Expressive, with Compose Multiplatform Material 3 `1.14.0-alpha01`, on Android and iOS. This page records
+the tokens, the components, and the rules for using them. The code is in the `:app:ui` module (`dev.davwheat.kamereonbrowser.ui`).
 
 Read this page before you add or change a screen.
 
@@ -24,7 +24,7 @@ screen uses them everywhere or removes text labels. The app applies that finding
 
 All colour comes from the device's dynamic palette (Material You) on Android 12 and higher. `KamereonTheme` reads it with
 `dynamicLightColorScheme` and `dynamicDarkColorScheme`. On Android 8 to 11, the theme uses a fallback scheme that is seeded from
-a chameleon green (`theme/Color.kt`).
+a chameleon green (`theme/Color.kt`). iOS has no dynamic palette, so the app always uses the fallback scheme there.
 
 Never use a literal colour in a screen. Use a role from `MaterialTheme.colorScheme`, and pair every container with its own
 content role, for example `onTertiaryContainer` on `tertiaryContainer`.
@@ -53,7 +53,7 @@ adding borders or dividers.
 ## Typography
 
 The app ships two open-source variable fonts: Google Sans Flex and Google Sans Code (SIL Open Font License; the licence
-texts are in `app/src/main/assets/licenses/`). Every voice except the verbatim voice is Google Sans Flex. The voices
+texts are in `app/ui/src/commonMain/composeResources/files/licenses/`, so both apps ship them). Every voice except the verbatim voice is Google Sans Flex. The voices
 differ by the font's variable axes (width, weight, roundness, and optical size), so each has its own character without a
 second typeface. A screen is easier to scan because the voices don't mix.
 
@@ -197,8 +197,8 @@ means "the car is doing something".
 
 ### Navigation
 
-The app uses Navigation 3. The transitions are in `NavigationTransitions`, in the `:app` module, and take their springs from
-the motion scheme.
+The app uses the multiplatform Navigation 3. The transitions are in `NavigationTransitions`, in the `:shared` module, and take
+their springs from the motion scheme.
 
 | Move | Motion |
 |---|---|
@@ -211,7 +211,8 @@ Each destination keeps its own back stack. Back from **Charge**, **Climate**, or
 
 ### Reduced motion
 
-When the system animator scale is off, `KamereonTheme.reducedMotion` is true. The theme then uses `MotionScheme.standard()`, and
+When the system asks for less motion, `KamereonTheme.reducedMotion` is true: on Android, when the animator duration scale is
+off, and on iOS, when **Reduce Motion** is on. The theme then uses `MotionScheme.standard()`, and
 `ShapeBadge` doesn't spin, and the car in the banner doesn't drive in. Motion that follows the owner's finger, such as the
 model name that travels into the app bar, stays. Check `KamereonTheme.reducedMotion` before you start any other repeating animation.
 
@@ -233,11 +234,22 @@ haptic always has a visual twin and is never the only signal. All of them go thr
 The build-up is one continuous vibration that swells from barely there to full strength over the hold time, with most of
 the rise near the end. It isn't a run of ticks. It stops the moment the owner lets go. On Android 16 and later, on devices
 that support envelope effects, the pitch rises with the strength. Other devices that can vary strength get the swell at one
-pitch, and the rest stay silent.
+pitch, and the rest stay silent. On iOS, the build-up is a run of heavy impacts, 50 ms apart, that get stronger, so they read
+as one rising buzz.
+
+On iOS, each call maps to a UIKit feedback generator:
+
+| Call | iOS feedback |
+|---|---|
+| `tick()` | Selection change |
+| `confirm()` | Success notification |
+| `reject()` | Warning notification |
+| `thresholdReached()` | Light impact |
+| `buildUpComplete()` | A heavy impact, then a rigid impact |
 
 Don't add haptics to navigation, sheets, dialogs, scrolling, the car banner, rolling numerals, progress indicators, or plain
 button taps. The system covers the first three, and the rest would be noise. Sending and waiting are silent, and so is an
-unconfirmed command. Every haptic follows the system's touch feedback setting.
+unconfirmed command. Every haptic follows the system's setting: touch feedback on Android, and **System Haptics** on iOS.
 
 ## Layout and spacing
 
@@ -322,7 +334,9 @@ These are in `dev.davwheat.kamereonbrowser.ui.component`.
 
 ### Formatters
 
-These are in `dev.davwheat.kamereonbrowser.ui.format`. Their text comes from `:app:ui` string resources.
+These are in `dev.davwheat.kamereonbrowser.ui.format`. Their text comes from the `:app:ui` Compose Multiplatform string
+resources. Dates and decimal numbers follow the device's locale: through `java.time.format` and `String.format` on Android, and through
+`NSDateFormatter` and `NSNumberFormatter` on iOS.
 
 | Function | Result | Notes |
 |---|---|---|
@@ -333,7 +347,8 @@ These are in `dev.davwheat.kamereonbrowser.ui.format`. Their text comes from `:a
 | `failureDetail(error)` | "endpoint · status", or "endpoint · no response" | The verbatim detail of a failed call. |
 | `distance(km, unit)`, `distanceUnitLabel(unit)`, `distanceDescription(value, unit)`, `distanceText(km, unit)` | A whole number in the owner's unit, "km" or "mi", "248 miles", "161 mi" | See [Writing](#writing). |
 
-The pure cores, `relativeTimeOf`, `splitMinutes`, and `distance`, have JVM tests in `app/ui/src/test`.
+The pure cores, `relativeTimeOf`, `splitMinutes`, and `distance`, have tests in `app/ui/src/commonTest`, which run on the
+Android host and on the iOS simulator.
 
 ### Material components
 
@@ -354,7 +369,8 @@ Don't use the deprecated components that these replace: the segmented button, th
 
 ### Icons
 
-Icons are Material Symbols in the Rounded style, as vector drawables named `sym_NAME` and `sym_NAME_fill1` in `:app:ui`. Use the
+Icons are Material Symbols in the Rounded style, as vector drawables named `sym_NAME` and `sym_NAME_fill1` in the `:app:ui` Compose resources
+(`Res.drawable.sym_NAME`). Use the
 outlined icon by default, and the filled icon for a selected or active state. Decorative icons have a null content description.
 
 ## States
