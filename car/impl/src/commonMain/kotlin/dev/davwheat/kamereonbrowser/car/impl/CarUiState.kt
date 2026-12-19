@@ -2,6 +2,8 @@ package dev.davwheat.kamereonbrowser.car.impl
 
 import androidx.compose.runtime.Immutable
 import dev.davwheat.kamereonbrowser.data.DistanceUnit
+import dev.davwheat.kamereonbrowser.data.model.ApiError
+import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.data.model.CommandKind
 import dev.davwheat.kamereonbrowser.data.model.CommandProgress
 import dev.davwheat.kamereonbrowser.data.model.HornLightsTarget
@@ -23,11 +25,23 @@ internal data class CarUiState(
     val hornLightsTarget: HornLightsTarget? = null,
     val confirmation: CarConfirmation? = null,
     val distanceUnit: DistanceUnit = DistanceUnit.KILOMETRES,
-    val isDemo: Boolean = false,
-    /** The name of the signed-in account, such as "My Renault". */
-    val accountName: String? = null,
+    /** The signed-in accounts' brands, in [Brand]'s order. */
+    val accounts: List<Brand> = emptyList(),
+    /** The accounts whose own car list didn't load, while the other accounts' cars still show. */
+    val vehicleListErrors: Map<Brand, ApiError> = emptyMap(),
     val isPulling: Boolean = false,
 ) {
+    val isDemo: Boolean
+        get() = Brand.DEMO in accounts
+
+    /** The name of the one signed-in account, such as "My Renault", or null with several. */
+    val accountName: String?
+        get() = accounts.singleOrNull()?.account
+
+    /** With more than one account, the car switcher names each car's maker. */
+    val showsMakers: Boolean
+        get() = accounts.size > 1
+
     val cars: List<Vehicle>
         get() = vehicles.valueOrNull.orEmpty()
 
@@ -65,7 +79,9 @@ internal data class CarActions(
     val onConfirmationShown: () -> Unit = {},
     val onDistanceUnitChange: (DistanceUnit) -> Unit = {},
     val onRenameCar: (vin: String, name: String?) -> Unit = { _, _ -> },
-    val onSignOut: () -> Unit = {},
+    val onSignOut: (Brand) -> Unit = {},
+    val onSignOutOfEverything: () -> Unit = {},
+    val onAddAccount: () -> Unit = {},
     val onOpenCharge: () -> Unit = {},
     val onOpenClimate: () -> Unit = {},
 )

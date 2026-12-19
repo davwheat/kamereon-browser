@@ -3,6 +3,8 @@
     <string name="destination_charge">Charge</string>
     <string name="destination_climate">Climate</string>
     <string name="destination_inspect">Inspect</string>
+    <string name="sign_in_ended">Your %1$s sign-in ended. Sign in again to see its cars.</string>
+    <string name="sign_in_ended_action">Sign in</string>
     <string name="restoring_session">Opening your session</string>
     <string name="pin_title">Enter the car's PIN</string>
     <string name="pin_explanation">This car needs its PIN before it accepts commands. The app sends the PIN to the car maker once and doesn't store it, so you enter it again when the car maker asks for it.</string>

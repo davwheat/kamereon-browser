@@ -8,8 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.davwheat.kamereonbrowser.data.impl.di.SessionPreferences
 import dev.davwheat.kamereonbrowser.providers.api.StoredSession
-import dev.davwheat.kamereonbrowser.providers.api.decodeStoredSession
-import dev.davwheat.kamereonbrowser.providers.api.encodeStoredSession
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -31,11 +29,11 @@ internal class EncryptedTokenStore(
     @param:SessionPreferences private val dataStore: DataStore<Preferences>,
     private val cipher: KeystoreCipher,
 ) : TokenStore {
-    override suspend fun load(): StoredSession? {
-        val sealed = dataStore.data.first()[SESSION] ?: return null
+    override suspend fun load(): List<StoredSession> {
+        val sealed = dataStore.data.first()[SESSION] ?: return emptyList()
         // A key lost to a backup restore or a device reset makes the value unreadable: start signed out.
-        val session = try {
-            decodeStoredSession(cipher.decrypt(sealed))
+        val sessions = try {
+            decodeStoredSessions(cipher.decrypt(sealed))
         } catch (_: GeneralSecurityException) {
             null
         } catch (_: SerializationException) {
@@ -43,20 +41,21 @@ internal class EncryptedTokenStore(
         } catch (_: IllegalArgumentException) {
             null
         }
-        if (session == null) clear()
-        return session
+        if (sessions.isNullOrEmpty()) save(emptyList())
+        return sessions.orEmpty()
     }
 
-    override suspend fun save(session: StoredSession) {
-        val sealed = cipher.encrypt(encodeStoredSession(session))
+    override suspend fun save(sessions: List<StoredSession>) {
+        if (sessions.isEmpty()) {
+            dataStore.edit { it.clear() }
+            return
+        }
+        val sealed = cipher.encrypt(encodeStoredSessions(sessions))
         dataStore.edit { it[SESSION] = sealed }
     }
 
-    override suspend fun clear() {
-        dataStore.edit { it.clear() }
-    }
-
     private companion object {
+        // The key from the single-account versions: its value now holds every account, and the old shape still decodes.
         val SESSION = stringPreferencesKey("session_v1")
     }
 }

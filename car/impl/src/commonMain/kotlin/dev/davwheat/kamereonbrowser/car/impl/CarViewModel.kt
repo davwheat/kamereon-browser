@@ -74,13 +74,17 @@ internal class CarViewModel(
         }
     }
 
+    private val accounts = combine(session.session, vehicles.vehicleListErrors) { session, errors ->
+        ((session as? SessionState.SignedIn)?.brands.orEmpty()) to errors
+    }
+
     val state: StateFlow<CarUiState> = combine(
         vehicles.vehicles,
         selectedCar,
-        session.session,
+        accounts,
         local,
         displayPreferences.distanceUnit,
-    ) { cars, car, session, local, unit ->
+    ) { cars, car, (accounts, errors), local, unit ->
         CarUiState(
             vehicles = cars,
             selectedVin = car.vin,
@@ -89,8 +93,8 @@ internal class CarViewModel(
             hornLightsTarget = local.hornLightsTarget,
             confirmation = local.confirmation,
             distanceUnit = unit,
-            isDemo = session is SessionState.SignedIn && session.brand == Brand.DEMO,
-            accountName = (session as? SessionState.SignedIn)?.brand?.account,
+            accounts = accounts,
+            vehicleListErrors = errors,
             isPulling = local.pulling,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CarUiState())
@@ -105,7 +109,7 @@ internal class CarViewModel(
             vehicles.vehicles.collect { cars ->
                 when {
                     cars is Loadable.Idle -> vehicles.refreshVehicles()
-                    cars is Loadable.Ready && cars.value.isNotEmpty() &&
+                    cars is Loadable.Ready && !cars.refreshing && cars.value.isNotEmpty() &&
                         cars.value.none { it.vin == vehicles.selectedVin.value } ->
                         vehicles.selectVehicle(cars.value.first().vin)
                 }
@@ -169,8 +173,12 @@ internal class CarViewModel(
         viewModelScope.launch { vehicles.renameVehicle(vin, name) }
     }
 
-    fun signOut() {
-        viewModelScope.launch { session.signOut() }
+    fun signOut(brand: Brand) {
+        viewModelScope.launch { session.signOut(brand) }
+    }
+
+    fun signOutOfEverything() {
+        viewModelScope.launch { session.signOutOfEverything() }
     }
 
     private fun send(command: VehicleCommand, onConfirmed: CarConfirmation) {

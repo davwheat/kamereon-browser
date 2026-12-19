@@ -313,13 +313,172 @@ internal class VehicleRepositoryTest {
         assertEquals(null, pinReachedBackend)
     }
 
+    @Test
+    fun `cars from every account appear in one list in maker order and each call reaches the car's own account`() = runTest {
+        val nissan = FakeBackend()
+        val renault = FakeBackend(brand = Brand.RENAULT, vin = OTHER_VIN)
+        val repository = repository()
+        repository.attach(renault)
+        repository.attach(nissan)
+        repository.refreshVehicles()
+
+        val cars = repository.vehicles.first { it is Loadable.Ready && it.value.size == 2 }.valueOrNull!!
+        assertEquals(listOf(Brand.NISSAN, Brand.RENAULT), cars.map { it.brand })
+
+        repository.refresh(OTHER_VIN, setOf(Section.BATTERY))
+        assertEquals(1, renault.batteryCalls)
+        assertEquals(0, nissan.batteryCalls)
+
+        assertEquals(CommandProgress.Confirmed, repository.send(VIN, VehicleCommand.StartClimate(21)))
+        assertEquals(1, nissan.sendCalls)
+        assertEquals(0, renault.sendCalls)
+    }
+
+    @Test
+    fun `one account's car list failing still shows the other account's cars and reports the failure`() = runTest {
+        val nissan = FakeBackend()
+        val renault = FakeBackend(brand = Brand.RENAULT, vin = OTHER_VIN)
+        val error = ApiError("vehicles", 500, "Internal error")
+        renault.vehiclesAnswer = { throw ApiException(error) }
+        val repository = repository()
+        repository.attach(nissan)
+        repository.attach(renault)
+        repository.refreshVehicles()
+
+        val cars = repository.vehicles.first { it is Loadable.Ready && !it.refreshing } as Loadable.Ready
+        assertEquals(listOf(VIN), cars.value.map { it.vin })
+        assertEquals(mapOf(Brand.RENAULT to error), repository.vehicleListErrors.first { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `the merged list fails only when no account has cars to show`() {
+        val now = Instant.parse("2026-12-19T08:00:00Z")
+        val error = ApiError("vehicles", 500, "Internal error")
+        val car = vehicle()
+
+        assertEquals(Loadable.Idle, mergeVehicleLists(emptyMap()))
+        assertEquals(Loadable.Loading, mergeVehicleLists(mapOf(Brand.NISSAN to Loadable.Loading, Brand.RENAULT to Loadable.Failed(error))))
+        assertEquals(Loadable.Failed(error), mergeVehicleLists(mapOf(Brand.NISSAN to Loadable.Ready(emptyList(), now), Brand.RENAULT to Loadable.Failed(error))))
+        assertEquals(
+            Loadable.Ready(listOf(car), now, refreshing = true),
+            mergeVehicleLists(mapOf(Brand.NISSAN to Loadable.Ready(listOf(car), now), Brand.RENAULT to Loadable.Loading)),
+        )
+        assertEquals(Loadable.Failed(error, listOf(car)), mergeVehicleLists(mapOf(Brand.NISSAN to Loadable.Failed(error, listOf(car)))))
+    }
+
+    @Test
+    fun `a stored selection waits for every account's list before it moves`() = runTest {
+        settings.setSelectedVin(OTHER_VIN)
+        val nissan = FakeBackend()
+        val renault = FakeBackend(brand = Brand.RENAULT, vin = OTHER_VIN)
+        val renaultList = kotlinx.coroutines.CompletableDeferred<Unit>()
+        renault.vehiclesAnswer = {
+            renaultList.await()
+            listOf(vehicle().copy(vin = OTHER_VIN, brand = Brand.RENAULT))
+        }
+        val repository = repository()
+        repository.attach(nissan)
+        repository.attach(renault)
+        runCurrent()
+        assertEquals(OTHER_VIN, repository.selectedVin.value)
+
+        renaultList.complete(Unit)
+        runCurrent()
+        assertEquals(OTHER_VIN, repository.selectedVin.value)
+    }
+
+    @Test
+    fun `an account added by the owner selects its first car once its list arrives`() = runTest {
+        val repository = repository()
+        repository.attach(FakeBackend())
+        repository.refreshVehicles()
+        assertEquals(VIN, repository.selectedVin.value)
+
+        repository.attach(FakeBackend(brand = Brand.RENAULT, vin = OTHER_VIN), selectFirstCar = true)
+        runCurrent()
+
+        assertEquals(OTHER_VIN, repository.selectedVin.value)
+    }
+
+    @Test
+    fun `removing one account drops its cars and settings and moves the selection but leaves the other's command running`() = runTest {
+        val nissan = FakeBackend()
+        nissan.sendAnswer = {
+            delay(1_000)
+            "action-1"
+        }
+        val renault = FakeBackend(brand = Brand.RENAULT, vin = OTHER_VIN)
+        val repository = repository()
+        repository.attach(nissan)
+        repository.attach(renault)
+        repository.refreshVehicles()
+        repository.renameVehicle(OTHER_VIN, "Zoe")
+        repository.setAssumedChargeLimit(OTHER_VIN, 80)
+        repository.selectVehicle(OTHER_VIN)
+
+        val sending = backgroundScope.launch { repository.send(VIN, VehicleCommand.StartClimate(21)) }
+        runCurrent()
+
+        assertEquals(setOf(OTHER_VIN), repository.detach(Brand.RENAULT))
+        runCurrent()
+
+        assertEquals(VIN, repository.selectedVin.value)
+        assertEquals(listOf(VIN), repository.vehicles.first { it.valueOrNull?.size == 1 }.valueOrNull!!.map { it.vin })
+        assertEquals(emptyMap(), settings.customNamesNow)
+        assertEquals(null, repository.assumedChargeLimit(OTHER_VIN).value)
+        sending.join()
+        assertEquals(CommandProgress.Confirmed, repository.commands(VIN).value[CommandKind.CLIMATE_START])
+    }
+
+    @Test
+    fun `a removed account's command that waits for the PIN can't send while the other account still can ask`() = runTest {
+        val pins = PinBroker()
+        val repository = VehicleRepositoryImpl(settings, log, clock, backgroundScope, CommandFollowUpFactory(CommandTiming()), pins)
+        val hyundai = FakeBackend(brand = Brand.HYUNDAI, vin = OTHER_VIN)
+        var pinReachedHyundai: String? = null
+        hyundai.sendAnswer = {
+            pinReachedHyundai = pins.requestPin(attemptsLeft = null, previousAttemptWrong = false)
+            "action-1"
+        }
+        val nissan = FakeBackend()
+        var pinReachedNissan: String? = null
+        nissan.sendAnswer = {
+            pinReachedNissan = pins.requestPin(attemptsLeft = null, previousAttemptWrong = false)
+            "action-2"
+        }
+        repository.attach(nissan)
+        repository.attach(hyundai)
+        repository.refreshVehicles()
+
+        var hyundaiResult: CommandProgress? = null
+        backgroundScope.launch { hyundaiResult = repository.send(OTHER_VIN, VehicleCommand.StartCharge) }
+        runCurrent()
+        assertTrue(pins.request.value != null)
+        val nissanSending = backgroundScope.launch { repository.send(VIN, VehicleCommand.StartCharge) }
+        runCurrent()
+
+        repository.detach(Brand.HYUNDAI)
+        runCurrent()
+        assertTrue(hyundaiResult is CommandProgress.Failed)
+
+        assertTrue(pins.request.value != null)
+        pins.submit("1234")
+        runCurrent()
+        assertEquals(null, pinReachedHyundai)
+        assertEquals("1234", pinReachedNissan)
+        nissanSending.cancel()
+    }
+
     private class FakeBackend(
         private val statusAnswer: suspend () -> ActionState = { ActionState.Succeeded },
         private val advanceOnRefresh: Boolean = false,
         private val capabilities: VehicleCapabilities = VehicleCapabilities(),
         override val hasActionStatus: Boolean = true,
+        override val brand: Brand = Brand.NISSAN,
+        private val vin: String = VIN,
     ) : VehicleBackend {
-        override val brand = Brand.NISSAN
+        var vehiclesAnswer: suspend () -> List<Vehicle> = { listOf(vehicle().copy(vin = vin, brand = brand, capabilities = capabilities)) }
+        var batteryCalls = 0
         var locationCalls = 0
         var sendCalls = 0
         var statusCalls = 0
@@ -331,9 +490,13 @@ internal class VehicleRepositoryTest {
         }
         var sendAnswer: suspend () -> String? = { "action-1" }
 
-        override suspend fun vehicles() = listOf(vehicle().copy(capabilities = capabilities))
+        override suspend fun vehicles() = vehiclesAnswer()
 
-        override suspend fun battery(vehicle: Vehicle) = batteryAnswer()
+        override suspend fun battery(vehicle: Vehicle): BatteryStatus {
+            check(vehicle.vin == vin) { "${vehicle.vin} reached the backend for $vin" }
+            batteryCalls++
+            return batteryAnswer()
+        }
 
         override suspend fun cockpit(vehicle: Vehicle) = Cockpit(1000.0, null, 0.0)
 
@@ -350,6 +513,7 @@ internal class VehicleRepositoryTest {
         override suspend fun chargeLimit(vehicle: Vehicle) = ChargeLimit(80, 20)
 
         override suspend fun send(vehicle: Vehicle, command: VehicleCommand): String? {
+            check(vehicle.vin == vin) { "${vehicle.vin} reached the backend for $vin" }
             sendCalls++
             val id = sendAnswer()
             if (command is VehicleCommand.StartClimate) climateOn = true
@@ -365,6 +529,7 @@ internal class VehicleRepositoryTest {
 
     private companion object {
         const val VIN = "VNVHTBEV3S0410271"
+        const val OTHER_VIN = "VF1AAAAA555000002"
 
         fun vehicle() = Vehicle(
             vin = VIN, brand = Brand.NISSAN, modelCode = "HTB", modelName = "MICRA", nickname = null, modelYear = null,

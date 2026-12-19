@@ -60,6 +60,29 @@ Lessons from building and debugging clients against these APIs. Each item cost t
 - A refresh command wakes the car and uses its 12 V battery and data allowance. Don't send one on every screen load.
 - Location on the Micra arrived long after the refresh command: not within two minutes, but by the next day.
 
+## Signed-in accounts
+
+The owner can be signed in to several makers at once, with one account per `Brand`. Every account's cars appear in one car
+list, and each call for a car goes to the account that listed it.
+
+- **Storage.** The token store holds every account's `StoredSession` as one value: `{"sessions":[…]}`. The single-account
+  versions stored one flat object with a `brand` field, and that shape still loads as one account. A session that the app
+  can't read, such as one for a brand that it doesn't know, is left out, and the others still load.
+- **Writes.** Every write replaces the whole set under one lock, and names the account that it writes for. A backend's save
+  that began before its account's sign-out can't bring the account back. Two accounts that save at once can't lose each
+  other's rotated tokens, which matters for Hyundai: its refresh tokens work only once.
+- **Restore.** Each account restores on its own, at the same time as the others. An account whose credentials no longer
+  work is removed. An account whose restore fails for another reason, such as no network, stays stored for the next launch.
+- **Removal.** Signing out of an account, or its expiry, removes only that account: its stored session, its cars, their
+  settings, its running commands, and a PIN prompt that one of its commands waits for. The call log clears when the last
+  account goes. When an account expires while others remain, the app shows a notice and offers to sign in again.
+- **Replacement.** Signing in to a maker that's already signed in replaces that account. The old account stays until the new
+  sign-in succeeds.
+- **The demo** is never beside a real account. The sign-in screen offers it only when no account is signed in, and signing in
+  to a maker ends it.
+- **Car list failures.** When one account's car list doesn't load, the other accounts' cars still show. The Car screen names
+  the account in a snackbar, and the account's row in the cars sheet shows it.
+
 ## Charging power
 
 No Nissan endpoint gives the power in kW. An estimate:

@@ -26,8 +26,6 @@ import dev.davwheat.kamereonbrowser.providers.api.SessionHooks
 import dev.davwheat.kamereonbrowser.providers.api.SignInStep
 import dev.davwheat.kamereonbrowser.providers.api.StoredSession
 import dev.davwheat.kamereonbrowser.providers.api.VehicleBackend
-import dev.davwheat.kamereonbrowser.providers.api.decodeStoredSession
-import dev.davwheat.kamereonbrowser.providers.api.encodeStoredSession
 import dev.davwheat.kamereonbrowser.providers.net.CallLog
 import dev.davwheat.kamereonbrowser.providers.net.Redactor
 import dev.davwheat.kamereonbrowser.providers.testing.MutableClock
@@ -52,26 +50,29 @@ internal class SessionRepositoryTest {
         /** While set, a save waits for it before it writes. */
         var saveGate: CompletableDeferred<Unit>? = null
 
-        override suspend fun load(): StoredSession? {
+        override suspend fun load(): List<StoredSession> {
             if (failLoad) throw IllegalStateException("The store can't be read")
-            return encoded?.let(::decodeStoredSession)
+            return encoded?.let(::decodeStoredSessions).orEmpty()
         }
 
-        override suspend fun save(session: StoredSession) {
+        override suspend fun save(sessions: List<StoredSession>) {
             if (failSave) throw IllegalStateException("The store can't be written")
             saveGate?.await()
-            encoded = encodeStoredSession(session)
+            encoded = if (sessions.isEmpty()) null else encodeStoredSessions(sessions)
         }
 
-        override suspend fun clear() {
-            encoded = null
-        }
+        fun stored(brand: Brand): StoredSession? = encoded?.let(::decodeStoredSessions)?.firstOrNull { it.brand == brand }
+
+        val brands: List<Brand>
+            get() = encoded?.let(::decodeStoredSessions).orEmpty().map { it.brand }
     }
 
-    private class FakeBackend(override val brand: Brand) : VehicleBackend {
+    private class FakeBackend(override val brand: Brand, private val vin: String = "VF1AAAAA555000001") : VehicleBackend {
+        var signedOut = false
+
         override suspend fun vehicles() = listOf(
             Vehicle(
-                vin = "VF1AAAAA555000001", brand = brand, modelCode = null, modelName = "ZOE", nickname = null, modelYear = null,
+                vin = vin, brand = brand, modelCode = null, modelName = "ZOE", nickname = null, modelYear = null,
                 color = null, pictureUrl = null, registrationNumber = null, canGeneration = null, ccsGen = null,
                 crossBadged = false, isElectric = true, activeServiceIds = emptySet(),
             ),
@@ -92,6 +93,10 @@ internal class SessionRepositoryTest {
         override suspend fun send(vehicle: Vehicle, command: VehicleCommand): String? = error("not sent")
 
         override suspend fun actionStatus(vehicle: Vehicle, actionId: String): ActionState = error("not polled")
+
+        override suspend fun signOut() {
+            signedOut = true
+        }
     }
 
     /** A car group whose answers each test scripts. It records what the session passes it. */
@@ -121,10 +126,12 @@ internal class SessionRepositoryTest {
     private val renault = FakeGateway(listOf(Brand.RENAULT, Brand.DACIA, Brand.ALPINE))
     private val hyundai = FakeGateway(listOf(Brand.HYUNDAI))
 
+    private val settings = InMemorySettingsStore()
+
     private suspend fun TestScope.repository(store: TokenStore): SessionRepositoryImpl {
-        vehicles = VehicleRepositoryImpl(InMemorySettingsStore(), log, clock, backgroundScope, CommandFollowUpFactory(CommandTiming()), PinBroker())
+        vehicles = VehicleRepositoryImpl(settings, log, clock, backgroundScope, CommandFollowUpFactory(CommandTiming()), PinBroker())
         val repository = SessionRepositoryImpl(
-            store, InMemorySettingsStore(), vehicles, linkedSetOf(hyundai, renault, nissan),
+            store, settings, vehicles, linkedSetOf(hyundai, renault, nissan),
             DemoBackendFactory { FakeBackend(Brand.DEMO) }, log, backgroundScope,
         )
         repository.session.first { it != SessionState.Restoring }
@@ -147,9 +154,9 @@ internal class SessionRepositoryTest {
 
         assertEquals(SignInResult.Success, repository.signIn(Brand.RENAULT, "  owner@example.com ", "pw"))
 
-        assertEquals(SessionState.SignedIn(Brand.RENAULT), repository.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
         assertEquals(listOf("owner@example.com"), renault.emails)
-        assertEquals(renaultSession().values, store.load()!!.values)
+        assertEquals(renaultSession().values, store.stored(Brand.RENAULT)!!.values)
         vehicles.refreshVehicles()
         assertEquals(1, (vehicles.vehicles.first { it is Loadable.Ready } as Loadable.Ready).value.size)
     }
@@ -164,7 +171,7 @@ internal class SessionRepositoryTest {
         renault.signInAnswer = { _, _ -> SignInStep.Ended(SignInResult.AccountLocked) }
         assertEquals(SignInResult.AccountLocked, repository.signIn(Brand.RENAULT, "owner@example.com", "x"))
 
-        assertNull(store.load())
+        assertNull(store.encoded)
         assertEquals(SessionState.SignedOut, repository.session.value)
     }
 
@@ -184,13 +191,13 @@ internal class SessionRepositoryTest {
         val repository = repository(store)
 
         assertEquals(SignInResult.CodeRequired("o***@e***.com"), repository.signIn(Brand.RENAULT, "owner@example.com", "pw"))
-        assertNull(store.load())
+        assertNull(store.encoded)
         assertEquals(SignInResult.WrongCode, repository.submitCode("111111"))
         assertEquals(SignInResult.Success, repository.submitCode(" 222222 "))
 
-        assertEquals(SessionState.SignedIn(Brand.RENAULT), repository.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
         assertEquals(listOf("111111", "222222"), codes)
-        assertEquals(Brand.RENAULT, store.load()!!.brand)
+        assertEquals(listOf(Brand.RENAULT), store.brands)
     }
 
     @Test
@@ -214,7 +221,7 @@ internal class SessionRepositoryTest {
         val stored = """{"brand":"DACIA","gigyaLoginToken":"t","personId":"p","accountId":"a"}"""
         renault.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand)) }
         val restored = repository(MemoryTokenStore(stored))
-        assertEquals(SessionState.SignedIn(Brand.DACIA), restored.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.DACIA), restored.session.value)
 
         renault.restoreAnswer = { _, _ -> Restored.Expired }
         val store = MemoryTokenStore(stored)
@@ -228,7 +235,7 @@ internal class SessionRepositoryTest {
         val store = MemoryTokenStore("""{"brand":"RENAULT","gigyaLoginToken":"t","personId":"p","accountId":"a"}""")
         renault.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand)) }
         val repository = repository(store)
-        assertEquals(SessionState.SignedIn(Brand.RENAULT), repository.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
 
         renault.hooks!!.expire()
 
@@ -245,11 +252,11 @@ internal class SessionRepositoryTest {
         val hooks = nissan.hooks!!
 
         hooks.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-2")))
-        assertEquals("rt-2", store.load()!!["refreshToken"])
+        assertEquals("rt-2", store.stored(Brand.NISSAN)!!["refreshToken"])
 
-        repository.signOut()
+        repository.signOut(Brand.NISSAN)
         hooks.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-3")))
-        assertNull(store.load())
+        assertNull(store.encoded)
     }
 
     @Test
@@ -269,12 +276,12 @@ internal class SessionRepositoryTest {
             Restored.Active(FakeBackend(session.brand))
         }
         val restored = repository(store)
-        assertEquals(SessionState.SignedIn(Brand.RENAULT), restored.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), restored.session.value)
 
         nissan.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand), StoredSession(brand, mapOf("refreshToken" to "rt-1"))) }
         assertEquals(SignInResult.Success, restored.signIn(Brand.NISSAN, "owner@example.com", "pw"))
         nissan.hooks!!.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-2")))
-        assertEquals(SessionState.SignedIn(Brand.NISSAN), restored.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN, Brand.RENAULT), restored.session.value)
     }
 
     @Test
@@ -299,7 +306,7 @@ internal class SessionRepositoryTest {
         store.saveGate = gate
         val saving = launch { hooks.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-2"))) }
         runCurrent()
-        val signingOut = launch { repository.signOut() }
+        val signingOut = launch { repository.signOut(Brand.NISSAN) }
         runCurrent()
         gate.complete(Unit)
         saving.join()
@@ -314,10 +321,302 @@ internal class SessionRepositoryTest {
         val store = MemoryTokenStore()
         val repository = repository(store)
         repository.startDemo()
-        assertEquals(SessionState.SignedIn(Brand.DEMO), repository.session.value)
-        assertEquals(Brand.DEMO, store.load()!!.brand)
+        assertEquals(SessionState.SignedIn.of(Brand.DEMO), repository.session.value)
+        assertEquals(listOf(Brand.DEMO), store.brands)
 
         val restored = repository(MemoryTokenStore(store.encoded))
-        assertEquals(SessionState.SignedIn(Brand.DEMO), restored.session.value)
+        assertEquals(SessionState.SignedIn.of(Brand.DEMO), restored.session.value)
+    }
+
+    private fun nissanSignsIn(token: String = "rt-1", vin: String = NISSAN_VIN) {
+        nissan.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand, vin), StoredSession(brand, mapOf("refreshToken" to token))) }
+    }
+
+    private fun renaultSignsIn() {
+        renault.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand, RENAULT_VIN), renaultSession(brand)) }
+    }
+
+    /** Waits until the car list shows exactly [vins]; a test that never sees them times out. */
+    private suspend fun assertCars(vararg vins: String) {
+        vehicles.vehicles.first { it is Loadable.Ready && !it.refreshing && it.value.map(Vehicle::vin) == vins.toList() }
+    }
+
+    @Test
+    fun `two accounts stay signed in together and both restore at the next launch`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        renaultSignsIn()
+        val repository = repository(store)
+
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN, Brand.RENAULT), repository.session.value)
+        assertEquals(listOf(Brand.NISSAN, Brand.RENAULT), store.brands)
+        assertCars(NISSAN_VIN, RENAULT_VIN)
+
+        nissan.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand, NISSAN_VIN)) }
+        renault.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand, RENAULT_VIN)) }
+        val restored = repository(MemoryTokenStore(store.encoded))
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN, Brand.RENAULT), restored.session.value)
+        assertCars(NISSAN_VIN, RENAULT_VIN)
+    }
+
+    @Test
+    fun `a session stored by the single-account version restores as one account and is kept in the new shape`() = runTest {
+        val store = MemoryTokenStore("""{"brand":"RENAULT","gigyaLoginToken":"t","accountId":"a"}""")
+        renault.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand)) }
+
+        val repository = repository(store)
+
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
+        assertEquals("t", store.stored(Brand.RENAULT)!!["gigyaLoginToken"])
+        assertTrue(store.encoded!!.contains("\"sessions\""))
+    }
+
+    @Test
+    fun `signing in to a maker that's already signed in replaces only that account`() = runTest {
+        val store = MemoryTokenStore()
+        renaultSignsIn()
+        val repository = repository(store)
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+        nissanSignsIn("rt-1")
+        repository.signIn(Brand.NISSAN, "first@example.com", "pw")
+        nissanSignsIn("rt-9")
+        repository.signIn(Brand.NISSAN, "second@example.com", "pw")
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN, Brand.RENAULT), repository.session.value)
+        assertEquals("rt-9", store.stored(Brand.NISSAN)!!["refreshToken"])
+        assertEquals(renaultSession().values, store.stored(Brand.RENAULT)!!.values)
+    }
+
+    @Test
+    fun `signing out of one account keeps the other account its store entry its cars and its settings`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        renaultSignsIn()
+        val repository = repository(store)
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+        assertCars(NISSAN_VIN, RENAULT_VIN)
+        vehicles.renameVehicle(NISSAN_VIN, "Leaf")
+        vehicles.renameVehicle(RENAULT_VIN, "Zoe")
+        vehicles.selectVehicle(RENAULT_VIN)
+        log.record("GET", io.ktor.http.Url("https://example.com/a"), 200, 1, null)
+
+        repository.signOut(Brand.RENAULT)
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN), repository.session.value)
+        assertEquals(listOf(Brand.NISSAN), store.brands)
+        assertCars(NISSAN_VIN)
+        assertEquals(mapOf(NISSAN_VIN to "Leaf"), settings.customNamesNow)
+        assertEquals(NISSAN_VIN, vehicles.selectedVin.value)
+        assertEquals(1, log.entries.value.size)
+
+        repository.signOut(Brand.NISSAN)
+        assertEquals(SessionState.SignedOut, repository.session.value)
+        assertNull(store.encoded)
+        assertTrue(log.entries.value.isEmpty())
+    }
+
+    @Test
+    fun `signing out of everything revokes every account and clears the store`() = runTest {
+        val store = MemoryTokenStore()
+        val backends = mutableListOf<FakeBackend>()
+        nissan.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand, NISSAN_VIN).also(backends::add), StoredSession(brand)) }
+        renault.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand, RENAULT_VIN).also(backends::add), renaultSession(brand)) }
+        val repository = repository(store)
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+
+        repository.signOutOfEverything()
+
+        assertEquals(SessionState.SignedOut, repository.session.value)
+        assertTrue(backends.all { it.signedOut })
+        assertNull(store.encoded)
+    }
+
+    @Test
+    fun `an expired account goes on its own and leaves a notice until the owner acknowledges it`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        renaultSignsIn()
+        val repository = repository(store)
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+        val renaultHooks = renault.hooks!!
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+
+        renaultHooks.expire()
+        repository.session.first { it == SessionState.SignedIn.of(Brand.NISSAN) }
+
+        assertEquals(listOf(Brand.RENAULT), repository.endedSignIns.value)
+        assertEquals(listOf(Brand.NISSAN), store.brands)
+        assertCars(NISSAN_VIN)
+
+        repository.acknowledgeEndedSignIn(Brand.RENAULT)
+        assertEquals(emptyList(), repository.endedSignIns.value)
+    }
+
+    @Test
+    fun `signing in again to a maker whose sign-in ended clears its notice`() = runTest {
+        nissanSignsIn()
+        renaultSignsIn()
+        val repository = repository(MemoryTokenStore())
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+        val renaultHooks = renault.hooks!!
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        renaultHooks.expire()
+        repository.endedSignIns.first { it.isNotEmpty() }
+
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+
+        assertEquals(emptyList(), repository.endedSignIns.value)
+    }
+
+    @Test
+    fun `an old account's late expiry doesn't end the account that replaced it`() = runTest {
+        nissanSignsIn("rt-1")
+        val repository = repository(MemoryTokenStore())
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        val oldHooks = nissan.hooks!!
+        nissanSignsIn("rt-2")
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+
+        oldHooks.expire()
+        runCurrent()
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN), repository.session.value)
+        assertEquals(emptyList(), repository.endedSignIns.value)
+    }
+
+    @Test
+    fun `two accounts that save at once both keep their rotated tokens`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        hyundai.signInAnswer = { brand, _ -> SignInStep.SignedIn(FakeBackend(brand, "KMHAAAAA555000001"), StoredSession(brand, mapOf("refreshToken" to "h-1"))) }
+        val repository = repository(store)
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        repository.signIn(Brand.HYUNDAI, "owner@example.com", "pw")
+
+        val gate = CompletableDeferred<Unit>()
+        store.saveGate = gate
+        val first = launch { nissan.hooks!!.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-2"))) }
+        val second = launch { hyundai.hooks!!.save(StoredSession(Brand.HYUNDAI, mapOf("refreshToken" to "h-2"))) }
+        runCurrent()
+        gate.complete(Unit)
+        first.join()
+        second.join()
+
+        assertEquals("rt-2", store.stored(Brand.NISSAN)!!["refreshToken"])
+        assertEquals("h-2", store.stored(Brand.HYUNDAI)!!["refreshToken"])
+    }
+
+    @Test
+    fun `a save that began before one account's sign-out doesn't bring it back or touch the other account`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        renaultSignsIn()
+        val repository = repository(store)
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        val nissanHooks = nissan.hooks!!
+        repository.signIn(Brand.RENAULT, "owner@example.com", "pw")
+
+        val gate = CompletableDeferred<Unit>()
+        store.saveGate = gate
+        val saving = launch { nissanHooks.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-2"))) }
+        runCurrent()
+        val signingOut = launch { repository.signOut(Brand.NISSAN) }
+        runCurrent()
+        gate.complete(Unit)
+        saving.join()
+        signingOut.join()
+        nissanHooks.save(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt-3")))
+
+        assertEquals(listOf(Brand.RENAULT), store.brands)
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
+    }
+
+    @Test
+    fun `at launch an expired account and a failing account don't stop the other from restoring`() = runTest {
+        val stored = StoredSessionsFixture.of(
+            StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt")),
+            renaultSession(),
+            StoredSession(Brand.HYUNDAI, mapOf("refreshToken" to "h")),
+        )
+        nissan.restoreAnswer = { _, _ -> Restored.Expired }
+        renault.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand, RENAULT_VIN)) }
+        hyundai.restoreAnswer = { _, _ -> throw IllegalStateException("no network") }
+        val store = MemoryTokenStore(stored)
+
+        val repository = repository(store)
+
+        assertEquals(SessionState.SignedIn.of(Brand.RENAULT), repository.session.value)
+        assertEquals(listOf(Brand.NISSAN), repository.endedSignIns.value)
+        assertEquals(listOf(Brand.RENAULT, Brand.HYUNDAI), store.brands)
+        assertCars(RENAULT_VIN)
+    }
+
+    @Test
+    fun `accounts restore at the same time`() = runTest {
+        val stored = StoredSessionsFixture.of(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt")), renaultSession())
+        val bothStarted = CompletableDeferred<Unit>()
+        var started = 0
+        val waitForBoth: suspend (StoredSession, SessionHooks) -> Restored = { session, _ ->
+            if (++started == 2) bothStarted.complete(Unit)
+            bothStarted.await()
+            Restored.Active(FakeBackend(session.brand, if (session.brand == Brand.NISSAN) NISSAN_VIN else RENAULT_VIN))
+        }
+        nissan.restoreAnswer = waitForBoth
+        renault.restoreAnswer = waitForBoth
+
+        val repository = repository(MemoryTokenStore(stored))
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN, Brand.RENAULT), repository.session.value)
+    }
+
+    @Test
+    fun `the demo is offered only alone and a real sign-in ends it`() = runTest {
+        val store = MemoryTokenStore()
+        nissanSignsIn()
+        val repository = repository(store)
+        repository.startDemo()
+        assertEquals(SessionState.SignedIn.of(Brand.DEMO), repository.session.value)
+
+        val seen = mutableListOf<SessionState>()
+        val watching = launch { repository.session.collect { seen += it } }
+        runCurrent()
+        repository.signIn(Brand.NISSAN, "owner@example.com", "pw")
+        runCurrent()
+        watching.cancel()
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN), repository.session.value)
+        assertTrue(SessionState.SignedOut !in seen)
+        assertEquals(listOf(Brand.NISSAN), store.brands)
+        assertCars(NISSAN_VIN)
+
+        repository.startDemo()
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN), repository.session.value)
+        assertEquals(listOf(Brand.NISSAN), store.brands)
+    }
+
+    @Test
+    fun `a stored demo beside a real account isn't restored`() = runTest {
+        val stored = StoredSessionsFixture.of(StoredSession(Brand.NISSAN, mapOf("refreshToken" to "rt")), StoredSession(Brand.DEMO))
+        nissan.restoreAnswer = { session, _ -> Restored.Active(FakeBackend(session.brand, NISSAN_VIN)) }
+        val store = MemoryTokenStore(stored)
+
+        val repository = repository(store)
+
+        assertEquals(SessionState.SignedIn.of(Brand.NISSAN), repository.session.value)
+        assertEquals(listOf(Brand.NISSAN), store.brands)
+    }
+
+    private object StoredSessionsFixture {
+        fun of(vararg sessions: StoredSession) = encodeStoredSessions(sessions.toList())
+    }
+
+    private companion object {
+        const val NISSAN_VIN = "SJNFAAZE1U0000001"
+        const val RENAULT_VIN = "VF1AAAAA555000001"
     }
 }

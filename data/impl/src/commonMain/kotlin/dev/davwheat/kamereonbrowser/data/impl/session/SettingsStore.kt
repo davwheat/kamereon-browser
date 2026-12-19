@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** Per-account settings on the device. Sign-out clears them. */
+/** Per-account settings on the device. Signing out of an account forgets its cars' settings; the last sign-out clears them all. */
 public interface SettingsStore {
     suspend fun selectedVin(): String?
 
@@ -34,6 +34,9 @@ public interface SettingsStore {
     suspend fun unsupportedSections(vin: String): Set<Section>
 
     suspend fun setUnsupported(vin: String, section: Section, unsupported: Boolean)
+
+    /** Forgets everything kept for [vins], and the selection when it's one of them. */
+    suspend fun forget(vins: Set<String>)
 
     suspend fun clear()
 }
@@ -79,6 +82,18 @@ internal class DataStoreSettingsStore(
         dataStore.edit {
             val current = it[unsupportedKey(vin)].orEmpty()
             it[unsupportedKey(vin)] = if (unsupported) current + section.name else current - section.name
+        }
+    }
+
+    override suspend fun forget(vins: Set<String>) {
+        if (vins.isEmpty()) return
+        dataStore.edit { preferences ->
+            if (preferences[SELECTED_VIN] in vins) preferences.remove(SELECTED_VIN)
+            vins.forEach { vin ->
+                preferences.remove(assumedLimitKey(vin))
+                preferences.remove(customNameKey(vin))
+                preferences.remove(unsupportedKey(vin))
+            }
         }
     }
 

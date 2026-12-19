@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 internal class InMemorySettingsStore : SettingsStore {
-    private var selected: String? = null
+    var selected: String? = null
+        private set
     private val limits = MutableStateFlow<Map<String, Int>>(emptyMap())
     val unsupported = mutableMapOf<String, MutableSet<Section>>()
 
@@ -37,6 +38,16 @@ internal class InMemorySettingsStore : SettingsStore {
         val set = this.unsupported.getOrPut(vin) { mutableSetOf() }
         if (unsupported) set += section else set -= section
     }
+
+    override suspend fun forget(vins: Set<String>) {
+        if (selected in vins) selected = null
+        limits.value = limits.value - vins
+        names.value = names.value - vins
+        vins.forEach { unsupported.remove(it) }
+    }
+
+    val customNamesNow: Map<String, String>
+        get() = names.value
 
     override suspend fun clear() {
         selected = null

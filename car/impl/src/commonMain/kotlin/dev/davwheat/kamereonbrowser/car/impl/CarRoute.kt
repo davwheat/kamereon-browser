@@ -10,10 +10,11 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 internal fun CarRoute(
     onOpenCharge: () -> Unit,
     onOpenClimate: () -> Unit,
+    onAddAccount: () -> Unit,
     viewModel: CarViewModel = metroViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onOpenCharge, onOpenClimate) {
+    val actions = remember(viewModel, onOpenCharge, onOpenClimate, onAddAccount) {
         CarActions(
             onRetryCars = viewModel::retryCars,
             onSelectVehicle = viewModel::selectVehicle,
@@ -26,6 +27,8 @@ internal fun CarRoute(
             onDistanceUnitChange = viewModel::setDistanceUnit,
             onRenameCar = viewModel::renameCar,
             onSignOut = viewModel::signOut,
+            onSignOutOfEverything = viewModel::signOutOfEverything,
+            onAddAccount = onAddAccount,
             onOpenCharge = onOpenCharge,
             onOpenClimate = onOpenClimate,
         )

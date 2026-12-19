@@ -46,7 +46,6 @@ import dev.davwheat.kamereonbrowser.data.DistanceUnit
 import dev.davwheat.kamereonbrowser.data.model.Vehicle
 import dev.davwheat.kamereonbrowser.ui.component.ActionButton
 import dev.davwheat.kamereonbrowser.ui.component.ActionStyle
-import dev.davwheat.kamereonbrowser.ui.component.StatusChip
 import dev.davwheat.kamereonbrowser.ui.component.buttonLabelStyle
 import dev.davwheat.kamereonbrowser.ui.component.groupedListItemColors
 import dev.davwheat.kamereonbrowser.ui.theme.KamereonTheme
@@ -54,19 +53,14 @@ import dev.davwheat.kamereonbrowser.ui.theme.Space
 import kotlinx.coroutines.launch
 import dev.davwheat.kamereonbrowser.car.impl.resources.Res
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_distance_miles
-import dev.davwheat.kamereonbrowser.car.impl.resources.car_sign_out
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_sheet_selected
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_distance_kilometres
-import dev.davwheat.kamereonbrowser.car.impl.resources.car_demo_body
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_sheet_title
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_sheet_vin
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_distance_title
-import dev.davwheat.kamereonbrowser.car.impl.resources.car_demo_chip
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_rename_action
 import dev.davwheat.kamereonbrowser.ui.resources.Res as UiRes
 import dev.davwheat.kamereonbrowser.ui.resources.sym_directions_car
-import dev.davwheat.kamereonbrowser.ui.resources.sym_science
-import dev.davwheat.kamereonbrowser.ui.resources.sym_logout
 import dev.davwheat.kamereonbrowser.ui.resources.sym_directions_car_fill1
 import dev.davwheat.kamereonbrowser.ui.resources.sym_check
 import dev.davwheat.kamereonbrowser.ui.resources.sym_edit
@@ -79,12 +73,12 @@ private val MinTouchTarget = 48.dp
 internal fun CarsSheet(
     cars: List<Vehicle>,
     selectedVin: String?,
-    isDemo: Boolean,
+    accounts: AccountsUi,
     distanceUnit: DistanceUnit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onRename: (vin: String, name: String?) -> Unit,
     onSelect: (String) -> Unit,
-    onSignOut: () -> Unit,
+    accountActions: AccountActions,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberBottomSheetState(
@@ -103,12 +97,16 @@ internal fun CarsSheet(
         CarsSheetContent(
             cars = cars,
             selectedVin = selectedVin,
-            isDemo = isDemo,
+            accounts = accounts,
             distanceUnit = distanceUnit,
             onDistanceUnitChange = onDistanceUnitChange,
             onRename = onRename,
             onSelect = { vin -> close { onSelect(vin) } },
-            onSignOut = { close(onSignOut) },
+            // Signing out of one of several accounts keeps the sheet open, so the owner sees that account's row go.
+            accountActions = accountActions.copy(
+                onSignOutOfEverything = { close(accountActions.onSignOutOfEverything) },
+                onAddAccount = { close(accountActions.onAddAccount) },
+            ),
         )
     }
 }
@@ -117,12 +115,12 @@ internal fun CarsSheet(
 internal fun CarsSheetContent(
     cars: List<Vehicle>,
     selectedVin: String?,
-    isDemo: Boolean,
+    accounts: AccountsUi,
     distanceUnit: DistanceUnit,
     onDistanceUnitChange: (DistanceUnit) -> Unit,
     onRename: (vin: String, name: String?) -> Unit,
     onSelect: (String) -> Unit,
-    onSignOut: () -> Unit,
+    accountActions: AccountActions,
     modifier: Modifier = Modifier,
 ) {
     var renamingVin by rememberSaveable { mutableStateOf<String?>(null) }
@@ -171,7 +169,7 @@ internal fun CarsSheetContent(
                         } else {
                             null
                         },
-                        supportingContent = { Text(carDetails(car)) },
+                        supportingContent = { Text(carDetails(car, showMaker = accounts.showsMakers)) },
                     ) {
                         Text(text = car.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -190,27 +188,8 @@ internal fun CarsSheetContent(
 
         DistanceUnitChoice(selected = distanceUnit, onSelect = onDistanceUnitChange)
 
-        if (isDemo) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                StatusChip(
-                    text = stringResource(Res.string.car_demo_chip),
-                    icon = painterResource(UiRes.drawable.sym_science),
-                )
-                Text(
-                    text = stringResource(Res.string.car_demo_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
         Spacer(Modifier.height(Space.xs))
-        ActionButton(
-            text = stringResource(Res.string.car_sign_out),
-            onClick = onSignOut,
-            icon = painterResource(UiRes.drawable.sym_logout),
-            style = ActionStyle.Outlined,
-        )
+        AccountsSection(accounts = accounts, actions = accountActions)
     }
 }
 
@@ -263,10 +242,11 @@ private fun DistanceUnitChoice(selected: DistanceUnit, onSelect: (DistanceUnit) 
 }
 
 @Composable
-private fun carDetails(car: Vehicle): AnnotatedString {
+private fun carDetails(car: Vehicle, showMaker: Boolean): AnnotatedString {
     val vinStyle = KamereonTheme.type.code.toSpanStyle()
     val vinText = stringResource(Res.string.car_sheet_vin, car.vin.takeLast(VIN_TAIL_LENGTH))
     val plain = listOfNotNull(
+        car.brand.maker.takeIf { showMaker },
         car.modelYear?.takeIf { it.isNotBlank() },
         car.registrationNumber?.takeIf { it.isNotBlank() },
     )

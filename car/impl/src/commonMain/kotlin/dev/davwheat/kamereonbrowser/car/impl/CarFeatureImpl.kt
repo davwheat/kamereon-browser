@@ -12,7 +12,7 @@ import dev.zacsweers.metro.SingleIn
 @SingleIn(AppScope::class)
 class CarFeatureImpl : CarFeature {
     @Composable
-    override fun Content(onOpenCharge: () -> Unit, onOpenClimate: () -> Unit) {
-        CarRoute(onOpenCharge = onOpenCharge, onOpenClimate = onOpenClimate)
+    override fun Content(onOpenCharge: () -> Unit, onOpenClimate: () -> Unit, onAddAccount: () -> Unit) {
+        CarRoute(onOpenCharge = onOpenCharge, onOpenClimate = onOpenClimate, onAddAccount = onAddAccount)
     }
 }

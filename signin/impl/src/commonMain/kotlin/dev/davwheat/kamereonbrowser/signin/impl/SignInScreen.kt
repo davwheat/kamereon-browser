@@ -1,5 +1,16 @@
 package dev.davwheat.kamereonbrowser.signin.impl
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.rememberUpdatedState
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_add_intro
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_add_title
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_back
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_maker_signed_in
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_maker_signed_in_description
+import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_replaces
+import dev.davwheat.kamereonbrowser.ui.resources.sym_arrow_back
+import dev.davwheat.kamereonbrowser.ui.resources.sym_check_circle_fill1
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -84,6 +95,7 @@ internal data class SignInActions(
     val onSubmitCode: () -> Unit = {},
     val onCancelCode: () -> Unit = {},
     val onStartDemo: () -> Unit = {},
+    val onBack: () -> Unit = {},
 )
 
 @Composable
@@ -106,6 +118,34 @@ internal fun SignInRoute(viewModel: SignInViewModel = metroViewModel()) {
 }
 
 @Composable
+internal fun AddAccountRoute(
+    brand: Brand?,
+    onBack: () -> Unit,
+    onSignedIn: () -> Unit,
+    viewModel: SignInViewModel = metroViewModel(),
+) {
+    LaunchedEffect(viewModel) { viewModel.preselect(brand) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val signedIn by rememberUpdatedState(onSignedIn)
+    LaunchedEffect(state.finished) { if (state.finished) signedIn() }
+    SignInScreen(
+        state = state,
+        email = viewModel.email,
+        password = viewModel.password,
+        code = viewModel.code,
+        mode = SignInMode.AddAccount,
+        actions = SignInActions(
+            onChooseMaker = viewModel::chooseMaker,
+            onChangeMaker = viewModel::changeMaker,
+            onSignIn = viewModel::signIn,
+            onSubmitCode = viewModel::submitCode,
+            onCancelCode = viewModel::cancelCode,
+            onBack = onBack,
+        ),
+    )
+}
+
+@Composable
 internal fun SignInScreen(
     state: SignInUiState,
     email: TextFieldState,
@@ -113,6 +153,7 @@ internal fun SignInScreen(
     code: TextFieldState,
     actions: SignInActions,
     modifier: Modifier = Modifier,
+    mode: SignInMode = SignInMode.Welcome,
 ) {
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(
@@ -128,6 +169,14 @@ internal fun SignInScreen(
                     .widthIn(max = MaxContentWidth)
                     .fillMaxWidth(),
             ) {
+                if (mode == SignInMode.AddAccount) {
+                    IconButton(onClick = actions.onBack, modifier = Modifier.offset(x = -Space.md)) {
+                        Icon(
+                            painter = painterResource(UiRes.drawable.sym_arrow_back),
+                            contentDescription = stringResource(Res.string.signin_back),
+                        )
+                    }
+                }
                 SignInHero(
                     activity = state.activity,
                     failed = state.error != null,
@@ -144,6 +193,7 @@ internal fun SignInScreen(
                         when (stage) {
                             SignInStage.ChooseMaker -> MakerPicker(
                                 makers = state.makers,
+                                signedIn = state.signedIn,
                                 enabled = !state.busy,
                                 onChoose = actions.onChooseMaker,
                                 modifier = Modifier.padding(top = Space.xl),
@@ -151,6 +201,7 @@ internal fun SignInScreen(
                             is SignInStage.Credentials -> CredentialsStage(
                                 brand = stage.brand,
                                 canChangeMaker = state.makers.size > 1,
+                                replaces = stage.brand in state.signedIn,
                                 state = state,
                                 email = email,
                                 password = password,
@@ -160,7 +211,7 @@ internal fun SignInScreen(
                         }
                     }
                 }
-                if (state.stage !is SignInStage.Code) {
+                if (mode == SignInMode.Welcome && state.stage !is SignInStage.Code) {
                     DemoSection(
                         busy = state.activity == SignInActivity.StartingDemo,
                         enabled = !state.busy || state.activity == SignInActivity.StartingDemo,
@@ -176,19 +227,20 @@ internal fun SignInScreen(
 @Composable
 private fun MakerPicker(
     makers: List<Brand>,
+    signedIn: List<Brand>,
     enabled: Boolean,
     onChoose: (Brand) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(
-            text = stringResource(Res.string.signin_choose_maker),
+            text = stringResource(if (signedIn.isEmpty()) Res.string.signin_choose_maker else Res.string.signin_add_title),
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = stringResource(Res.string.signin_choose_maker_intro),
+            text = stringResource(if (signedIn.isEmpty()) Res.string.signin_choose_maker_intro else Res.string.signin_add_intro),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -200,7 +252,7 @@ private fun MakerPicker(
             makers.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                     row.forEach { brand ->
-                        MakerTile(brand, enabled, { onChoose(brand) }, Modifier.weight(1f))
+                        MakerTile(brand, brand in signedIn, enabled, { onChoose(brand) }, Modifier.weight(1f))
                     }
                 }
             }
@@ -209,8 +261,12 @@ private fun MakerPicker(
 }
 
 @Composable
-private fun MakerTile(brand: Brand, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(Res.string.signin_maker_description, brand.maker, brand.account.orEmpty())
+private fun MakerTile(brand: Brand, signedIn: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val description = if (signedIn) {
+        stringResource(Res.string.signin_maker_signed_in_description, brand.maker)
+    } else {
+        stringResource(Res.string.signin_maker_description, brand.maker, brand.account.orEmpty())
+    }
     Surface(
         onClick = onClick,
         enabled = enabled,
@@ -239,17 +295,17 @@ private fun MakerTile(brand: Brand, enabled: Boolean, onClick: () -> Unit, modif
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = brand.account.orEmpty(),
+                    text = if (signedIn) stringResource(Res.string.signin_maker_signed_in) else brand.account.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (signedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    painter = painterResource(UiRes.drawable.sym_chevron_right),
+                    painter = painterResource(if (signedIn) UiRes.drawable.sym_check_circle_fill1 else UiRes.drawable.sym_chevron_right),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (signedIn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -260,6 +316,7 @@ private fun MakerTile(brand: Brand, enabled: Boolean, onClick: () -> Unit, modif
 private fun CredentialsStage(
     brand: Brand,
     canChangeMaker: Boolean,
+    replaces: Boolean,
     state: SignInUiState,
     email: TextFieldState,
     password: TextFieldState,
@@ -277,6 +334,13 @@ private fun CredentialsStage(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (replaces) {
+            Text(
+                text = stringResource(Res.string.signin_replaces, brand.account ?: brand.maker),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (canChangeMaker) {
             TextButton(
                 onClick = actions.onChangeMaker,

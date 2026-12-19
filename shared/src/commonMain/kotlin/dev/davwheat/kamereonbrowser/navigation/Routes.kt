@@ -21,4 +21,8 @@ data object InspectRoute : TopLevelRoute
 @Serializable
 data class CallDetailRoute(val callId: Long) : NavKey
 
+/** The sign-in flow for one more maker. [brand] is a `Brand` name to start at that maker's form. */
+@Serializable
+data class AddAccountRoute(val brand: String? = null) : NavKey
+
 val TopLevelRoutes: List<TopLevelRoute> = listOf(CarRoute, ChargeRoute, ClimateRoute, InspectRoute)

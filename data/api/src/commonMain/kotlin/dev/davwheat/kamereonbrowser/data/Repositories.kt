@@ -1,6 +1,7 @@
 package dev.davwheat.kamereonbrowser.data
 
 import dev.davwheat.kamereonbrowser.data.model.ApiCall
+import dev.davwheat.kamereonbrowser.data.model.ApiError
 import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.data.model.CommandKind
 import dev.davwheat.kamereonbrowser.data.model.CommandProgress
@@ -22,6 +23,18 @@ interface SessionRepository {
     /** The car makers that the owner can sign in with, in the order to offer them. */
     val signInBrands: List<Brand>
 
+    /**
+     * The brands whose sign-in ended without the owner signing out, for example because the maker revoked it. Each
+     * stays here until [acknowledgeEndedSignIn], a new sign-in to that brand, or the end of the last account.
+     */
+    val endedSignIns: StateFlow<List<Brand>>
+
+    fun acknowledgeEndedSignIn(brand: Brand)
+
+    /**
+     * Adds an account for [brand], or replaces the one that's already signed in for it. Other accounts stay signed in,
+     * except the demo, which ends.
+     */
     suspend fun signIn(brand: Brand, email: String, password: String): SignInResult
 
     /** Sends the emailed code of a sign-in that answered [SignInResult.CodeRequired]. */
@@ -30,13 +43,21 @@ interface SessionRepository {
     /** Forgets a sign-in that waits for a code. */
     suspend fun cancelSignIn()
 
+    /** Opens the demo. Does nothing while a maker's account is signed in, because the demo never sits beside one. */
     suspend fun startDemo()
 
-    suspend fun signOut()
+    /** Signs out of [brand]'s account only. */
+    suspend fun signOut(brand: Brand)
+
+    suspend fun signOutOfEverything()
 }
 
 interface VehicleRepository {
+    /** Every signed-in account's cars, in [Brand]'s declaration order. */
     val vehicles: StateFlow<Loadable<List<Vehicle>>>
+
+    /** The accounts whose own car list didn't load, while [vehicles] still shows the others' cars. */
+    val vehicleListErrors: StateFlow<Map<Brand, ApiError>>
 
     val selectedVin: StateFlow<String?>
 

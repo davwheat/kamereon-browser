@@ -39,7 +39,8 @@ server at all: that page is **Client** throughout.
   `VehicleCapabilities`), contributes the gateway to the app graph with `@ContributesIntoSet(AppScope::class)`, and
   contributes its `RedactionRules` for the call log. Add the maker to the `Brand` enum with its account name, and add
   the module to `settings.gradle.kts` and to the dependencies of `:shared`. The sign-in screen offers makers in the
-  enum's order, and the app refuses to start if a brand has no gateway or more than one.
+  enum's order, and the app refuses to start if a brand has no gateway or more than one. The owner can be signed in to one
+  account per brand at a time, and to several brands at once.
 - **Nissan outside Europe:** not covered. North America uses a separate API.
 - **Older Nissan Leaf (Carwings, before 2019):** not covered. It used a different service.
 

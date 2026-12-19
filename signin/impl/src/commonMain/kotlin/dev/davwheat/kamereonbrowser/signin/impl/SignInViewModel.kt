@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,11 +41,22 @@ class SignInViewModel(
     private val error = MutableStateFlow<SignInError?>(null)
     private val fieldsFilled = snapshotFlow { email.text.isNotBlank() && password.text.isNotBlank() }
     private val codeFilled = snapshotFlow { code.text.isNotBlank() }
+    private val finished = MutableStateFlow(false)
+    private val signedIn = session.session.map { state -> (state as? SessionState.SignedIn)?.brands.orEmpty() - Brand.DEMO }
+    private var preselected = false
 
     val state: StateFlow<SignInUiState> =
-        combine(combine(fieldsFilled, codeFilled, ::Pair), stage, activity, error) { (filled, codeFilled), stage, activity, error ->
+        combine(
+            combine(fieldsFilled, codeFilled, ::Pair),
+            combine(signedIn, finished, ::Pair),
+            stage,
+            activity,
+            error,
+        ) { (filled, codeFilled), (signedIn, finished), stage, activity, error ->
             SignInUiState(
                 makers = makers,
+                signedIn = signedIn,
+                finished = finished,
                 stage = stage,
                 fieldsFilled = filled,
                 codeFilled = codeFilled,
@@ -52,12 +65,35 @@ class SignInViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SignInUiState(makers = makers, stage = stage.value))
 
+    /** Opens [brand]'s form, once, for a flow that starts at one maker, such as signing in again after a sign-in ended. */
+    fun preselect(brand: Brand?) {
+        if (preselected) return
+        preselected = true
+        if (brand != null) chooseMaker(brand)
+    }
+
     init {
+        // The first sign-in screen's view model outlives the session that it started, so it starts afresh when the
+        // owner signs out of everything; otherwise its buttons would stay busy from that earlier sign-in.
+        viewModelScope.launch {
+            session.session.map { it is SessionState.SignedIn }.distinctUntilChanged().drop(1).collect { signedIn ->
+                if (!signedIn) startAfresh()
+            }
+        }
         viewModelScope.launch {
             snapshotFlow { Triple(email.text.toString(), password.text.toString(), code.text.toString()) }
                 .drop(1)
                 .collect { error.value = null }
         }
+    }
+
+    private fun startAfresh() {
+        password.clearText()
+        code.clearText()
+        error.value = null
+        finished.value = false
+        activity.value = SignInActivity.Idle
+        stage.value = makers.singleOrNull()?.let(SignInStage::Credentials) ?: SignInStage.ChooseMaker
     }
 
     fun chooseMaker(brand: Brand) {
@@ -111,7 +147,7 @@ class SignInViewModel(
 
     private fun handle(brand: Brand, result: SignInResult) {
         when (result) {
-            SignInResult.Success -> expectSession(demo = false)
+            SignInResult.Success -> expectAccount(brand)
             is SignInResult.CodeRequired -> {
                 code.clearText()
                 stage.value = SignInStage.Code(brand, result.sentTo)
@@ -141,7 +177,7 @@ class SignInViewModel(
         error.value = null
         viewModelScope.launch {
             attempt(demo = true) { session.startDemo() } ?: return@launch
-            expectSession(demo = true)
+            expectDemo()
         }
     }
 
@@ -156,8 +192,13 @@ class SignInViewModel(
 
     // On success the activity stays busy, because the shell replaces this screen once the session changes.
     // If the session didn't change, nothing would ever clear it.
-    private fun expectSession(demo: Boolean) {
-        if (session.session.value !is SessionState.SignedIn) fail(SignInError.Stuck(demo = demo, detail = null))
+    private fun expectDemo() {
+        if (session.session.value !is SessionState.SignedIn) fail(SignInError.Stuck(demo = true, detail = null))
+    }
+
+    private fun expectAccount(brand: Brand) {
+        val brands = (session.session.value as? SessionState.SignedIn)?.brands.orEmpty()
+        if (brand in brands) finished.value = true else fail(SignInError.Stuck(demo = false, detail = null))
     }
 
     private fun fail(reason: SignInError) {

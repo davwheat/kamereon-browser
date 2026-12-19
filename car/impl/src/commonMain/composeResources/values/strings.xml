@@ -2,7 +2,7 @@
 <resources>
     <string name="car_title_fallback">Your car</string>
     <string name="car_checking">Checking…</string>
-    <string name="car_account_button">Cars and account</string>
+    <string name="car_account_button">Cars and accounts</string>
 
     <string name="car_loading_cars">Loading your cars</string>
     <string name="car_loading_battery">Loading the battery reading</string>
@@ -102,7 +102,15 @@
     <string name="car_distance_title">Distance</string>
     <string name="car_distance_kilometres">Kilometres</string>
     <string name="car_distance_miles">Miles</string>
-    <string name="car_sign_out">Sign out</string>
+    <string name="car_accounts_title">Accounts</string>
+    <string name="car_accounts_sign_out">Sign out</string>
+    <string name="car_accounts_sign_out_description">Sign out of %1$s</string>
+    <string name="car_accounts_cars_failed">Your cars didn't load</string>
+    <string name="car_accounts_add">Add another maker</string>
+    <string name="car_accounts_add_first">Sign in to your car maker</string>
+    <string name="car_accounts_leave_demo">Leave the demo</string>
+    <string name="car_accounts_sign_out_everything">Sign out of every maker</string>
+    <string name="car_cars_failed_for">Your %1$s cars didn't load.</string>
     <string name="car_rename_action">Rename %1$s</string>
     <string name="car_rename_title">Name this car</string>
     <string name="car_rename_body">The name stays on this phone. The car and its app keep their own.</string>

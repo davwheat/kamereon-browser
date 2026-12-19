@@ -1,5 +1,10 @@
 package dev.davwheat.kamereonbrowser.car.impl
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import dev.davwheat.kamereonbrowser.car.impl.resources.car_cars_failed_for
+import dev.davwheat.kamereonbrowser.car.impl.resources.car_try_again
+import dev.davwheat.kamereonbrowser.data.model.Brand
 import dev.davwheat.kamereonbrowser.ui.haptics.LocalAppHaptics
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -108,6 +113,7 @@ internal fun CarScreen(
 
     ResetOnCarSwitch(state.selectedVin, scrollState, scrollBehavior)
     ConfirmationSnackbar(state.confirmation, snackbarHostState, actions.onConfirmationShown)
+    if (state.cars.isNotEmpty()) VehicleListErrorSnackbar(state.vehicleListErrors.keys, snackbarHostState, actions.onRetryCars)
 
     Box(modifier.onGloballyPositioned { artworkLayer = it }) {
     Scaffold(
@@ -187,12 +193,12 @@ internal fun CarScreen(
         CarsSheet(
             cars = state.cars,
             selectedVin = state.selectedVin,
-            isDemo = state.isDemo,
+            accounts = state.accountsUi,
             distanceUnit = state.distanceUnit,
             onDistanceUnitChange = actions.onDistanceUnitChange,
             onRename = actions.onRenameCar,
             onSelect = actions.onSelectVehicle,
-            onSignOut = actions.onSignOut,
+            accountActions = actions.accountActions,
             onDismiss = { sheetOpen = false },
         )
     }
@@ -276,6 +282,22 @@ private fun ConfirmationSnackbar(
             haptics.confirm()
             scope.launch { snackbarHostState.showSnackbar(message) }
             onShown()
+        }
+    }
+}
+
+// The other accounts' cars still show, so a full-screen failure would hide them; a snackbar names the account instead.
+@Composable
+private fun VehicleListErrorSnackbar(failed: Set<Brand>, snackbarHostState: SnackbarHostState, onRetry: () -> Unit) {
+    val messages = failed.sortedBy { it.ordinal }.map { stringResource(Res.string.car_cars_failed_for, it.maker) }
+    val retry = stringResource(Res.string.car_try_again)
+    LaunchedEffect(failed) {
+        messages.forEach { message ->
+            val result = snackbarHostState.showSnackbar(message, actionLabel = retry, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) {
+                onRetry()
+                return@LaunchedEffect
+            }
         }
     }
 }

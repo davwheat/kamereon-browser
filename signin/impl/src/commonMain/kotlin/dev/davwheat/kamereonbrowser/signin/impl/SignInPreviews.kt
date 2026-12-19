@@ -15,6 +15,7 @@ internal data class SignInPreviewCase(
     val state: SignInUiState,
     val email: String = "",
     val password: String = "",
+    val mode: SignInMode = SignInMode.Welcome,
 )
 
 private const val PREVIEW_EMAIL = "owner@example.com"
@@ -78,6 +79,16 @@ internal class SignInPreviewCases : PreviewParameterProvider<SignInPreviewCase> 
             state = previewState(stage = SignInStage.Code(Brand.RENAULT, "o****@e******.com")),
         ),
         SignInPreviewCase(
+            name = "Add another maker",
+            state = previewState(stage = SignInStage.ChooseMaker, fieldsFilled = false).copy(signedIn = listOf(Brand.NISSAN, Brand.HYUNDAI)),
+            mode = SignInMode.AddAccount,
+        ),
+        SignInPreviewCase(
+            name = "Add a maker that's signed in",
+            state = previewState(stage = SignInStage.Credentials(Brand.NISSAN), fieldsFilled = false).copy(signedIn = listOf(Brand.NISSAN)),
+            mode = SignInMode.AddAccount,
+        ),
+        SignInPreviewCase(
             name = "Wrong code",
             state = previewState(stage = SignInStage.Code(Brand.RENAULT, null), error = SignInError.WrongCode).copy(codeFilled = true),
         ),
@@ -97,6 +108,7 @@ private fun SignInPreview(case: SignInPreviewCase, darkTheme: Boolean) {
             password = password,
             code = remember { TextFieldState() },
             actions = SignInActions(),
+            mode = case.mode,
         )
     }
 }

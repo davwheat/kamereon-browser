@@ -56,6 +56,16 @@ private val leaf = micra.copy(
     registrationNumber = "LF19 XYZ",
 )
 
+private val zoe = micra.copy(
+    vin = "VF1ZOEPREVIEW000077",
+    brand = Brand.RENAULT,
+    crossBadged = false,
+    modelCode = "X10",
+    modelName = "ZOE",
+    modelYear = "2021",
+    registrationNumber = "ZO21 EVR",
+)
+
 private val micraSnapshot = VehicleSnapshot(
     battery = Loadable.Ready(
         BatteryStatus(
@@ -159,11 +169,11 @@ private fun ChargingDarkPreview() = PreviewSurface(darkTheme = true) { CarScreen
 
 @Preview(name = "Resting, no location, light", heightDp = 1500)
 @Composable
-private fun RestingPreview() = PreviewSurface { CarScreen(leafResting.copy(isDemo = true), CarActions()) }
+private fun RestingPreview() = PreviewSurface { CarScreen(leafResting.copy(accounts = listOf(Brand.DEMO)), CarActions()) }
 
 @Preview(name = "Resting, no location, dark", heightDp = 1500)
 @Composable
-private fun RestingDarkPreview() = PreviewSurface(darkTheme = true) { CarScreen(leafResting.copy(isDemo = true), CarActions()) }
+private fun RestingDarkPreview() = PreviewSurface(darkTheme = true) { CarScreen(leafResting.copy(accounts = listOf(Brand.DEMO)), CarActions()) }
 
 @Preview(name = "First load, light")
 @Composable
@@ -187,33 +197,78 @@ private fun NoCarsPreview() = PreviewSurface {
     CarScreen(CarUiState(vehicles = Loadable.Ready(emptyList(), previewNow)), CarActions())
 }
 
-@Preview(name = "Cars sheet, light")
+@Preview(name = "Cars sheet, demo, light")
 @Composable
 private fun CarsSheetPreview() = PreviewSurface {
     CarsSheetContent(
         cars = listOf(micra, leaf),
         selectedVin = micra.vin,
-        isDemo = true,
+        accounts = AccountsUi(brands = listOf(Brand.DEMO)),
         distanceUnit = DistanceUnit.MILES,
         onDistanceUnitChange = {},
         onRename = { _, _ -> },
         onSelect = {},
-        onSignOut = {},
+        accountActions = AccountActions(),
     )
 }
 
-@Preview(name = "Cars sheet, dark")
+@Preview(name = "Cars sheet, demo, dark")
 @Composable
 private fun CarsSheetDarkPreview() = PreviewSurface(darkTheme = true) {
     CarsSheetContent(
         cars = listOf(micra, leaf),
         selectedVin = micra.vin,
-        isDemo = true,
+        accounts = AccountsUi(brands = listOf(Brand.DEMO)),
         distanceUnit = DistanceUnit.MILES,
         onDistanceUnitChange = {},
         onRename = { _, _ -> },
         onSelect = {},
-        onSignOut = {},
+        accountActions = AccountActions(),
+    )
+}
+
+@Preview(name = "Cars sheet, two makers, light", heightDp = 1100)
+@Composable
+private fun CarsSheetTwoMakersPreview() = PreviewSurface {
+    CarsSheetContent(
+        cars = listOf(micra, zoe),
+        selectedVin = zoe.vin,
+        accounts = AccountsUi(brands = listOf(Brand.NISSAN, Brand.RENAULT)),
+        distanceUnit = DistanceUnit.MILES,
+        onDistanceUnitChange = {},
+        onRename = { _, _ -> },
+        onSelect = {},
+        accountActions = AccountActions(),
+    )
+}
+
+@Preview(name = "Cars sheet, one maker's cars failed, dark", heightDp = 1100)
+@Composable
+private fun CarsSheetFailedMakerDarkPreview() = PreviewSurface(darkTheme = true) {
+    CarsSheetContent(
+        cars = listOf(micra),
+        selectedVin = micra.vin,
+        accounts = AccountsUi(brands = listOf(Brand.NISSAN, Brand.HYUNDAI), failed = setOf(Brand.HYUNDAI)),
+        distanceUnit = DistanceUnit.KILOMETRES,
+        onDistanceUnitChange = {},
+        onRename = { _, _ -> },
+        onSelect = {},
+        accountActions = AccountActions(),
+    )
+}
+
+@Preview(name = "Cars sheet, one maker, light")
+@Composable
+private fun CarsSheetOneMakerPreview() = PreviewSurface {
+    CarsSheetContent(
+        cars = listOf(micra),
+        selectedVin = micra.vin,
+        accounts = AccountsUi(brands = listOf(Brand.NISSAN)),
+        distanceUnit = DistanceUnit.MILES,
+        onDistanceUnitChange = {},
+        onRename = { _, _ -> },
+        onSelect = {},
+        accountActions = AccountActions(),
     )
 }
 

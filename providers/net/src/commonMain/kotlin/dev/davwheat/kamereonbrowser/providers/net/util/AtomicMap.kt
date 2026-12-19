@@ -25,6 +25,10 @@ public class AtomicMap<K, V> {
         }
     }
 
+    public fun removeAll(keys: Collection<K>) {
+        update { it - keys.toSet() }
+    }
+
     public fun clear() {
         map.store(emptyMap())
     }

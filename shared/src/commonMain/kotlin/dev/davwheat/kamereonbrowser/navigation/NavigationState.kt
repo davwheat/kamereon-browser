@@ -26,6 +26,7 @@ private val BackStackConfiguration = SavedStateConfiguration {
             subclass(ClimateRoute::class)
             subclass(InspectRoute::class)
             subclass(CallDetailRoute::class)
+            subclass(AddAccountRoute::class)
         }
     }
 }
@@ -55,6 +56,9 @@ class NavigationState(
 
     val canGoBack: Boolean
         get() = topLevelRoute != startRoute || currentStack.size > 1
+
+    val currentRoute: NavKey
+        get() = currentStack.last()
 
     private val currentStack: NavBackStack<NavKey>
         get() = backStacks.getValue(topLevelRoute)

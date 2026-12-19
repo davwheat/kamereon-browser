@@ -368,8 +368,25 @@ sealed interface SessionState {
 
     data object SignedOut : SessionState
 
-    data class SignedIn(val brand: Brand) : SessionState
+    /** One account per brand, in [Brand]'s declaration order. Never empty. The demo is never beside another account. */
+    data class SignedIn(val accounts: List<SignedInAccount>) : SessionState {
+        init {
+            require(accounts.isNotEmpty())
+        }
+
+        val brands: List<Brand>
+            get() = accounts.map { it.brand }
+
+        val isDemo: Boolean
+            get() = accounts.any { it.brand == Brand.DEMO }
+
+        companion object {
+            fun of(vararg brands: Brand) = SignedIn(brands.sortedBy { it.ordinal }.map(::SignedInAccount))
+        }
+    }
 }
+
+data class SignedInAccount(val brand: Brand)
 
 sealed interface SignInResult {
     data object Success : SignInResult

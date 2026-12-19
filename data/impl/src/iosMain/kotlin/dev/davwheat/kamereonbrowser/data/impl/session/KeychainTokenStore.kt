@@ -1,8 +1,6 @@
 package dev.davwheat.kamereonbrowser.data.impl.session
 
 import dev.davwheat.kamereonbrowser.providers.api.StoredSession
-import dev.davwheat.kamereonbrowser.providers.api.decodeStoredSession
-import dev.davwheat.kamereonbrowser.providers.api.encodeStoredSession
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
@@ -53,7 +51,7 @@ import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 import platform.posix.memcpy
 
-/** Keeps the session as a generic password in the Keychain, readable after the first unlock on this device only. */
+/** Keeps the sessions as one generic password in the Keychain, readable after the first unlock on this device only. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 @Inject
 @SingleIn(AppScope::class)
@@ -61,25 +59,23 @@ import platform.posix.memcpy
 internal class KeychainTokenStore : TokenStore {
     private val mutex = Mutex()
 
-    override suspend fun load(): StoredSession? = keychain {
-        val bytes = read() ?: return@keychain null
+    override suspend fun load(): List<StoredSession> = keychain {
+        val bytes = read() ?: return@keychain emptyList()
         // A value that the app can't read starts it signed out, as a lost key does on Android.
-        val session = try {
-            decodeStoredSession(bytes.decodeToString())
+        val sessions = try {
+            decodeStoredSessions(bytes.decodeToString())
         } catch (_: SerializationException) {
             null
         } catch (_: IllegalArgumentException) {
             null
         }
-        if (session == null) delete()
-        session
+        if (sessions.isNullOrEmpty()) delete()
+        sessions.orEmpty()
     }
 
-    override suspend fun save(session: StoredSession) = keychain {
-        write(encodeStoredSession(session).encodeToByteArray())
+    override suspend fun save(sessions: List<StoredSession>) = keychain {
+        if (sessions.isEmpty()) delete() else write(encodeStoredSessions(sessions).encodeToByteArray())
     }
-
-    override suspend fun clear() = keychain { delete() }
 
     private suspend fun <T> keychain(block: () -> T): T = mutex.withLock { withContext(Dispatchers.IO) { block() } }
 

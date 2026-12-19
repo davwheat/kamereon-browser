@@ -66,7 +66,7 @@ embeds it:
 ```
 
 The Swift code calls into the framework in two places. `iOSApp.swift` calls `startKamereon()` at launch, which creates the
-dependency graph and starts restoring the session. `ContentView.swift` shows `MainViewController()`, the Compose UI, in a
+dependency graph and starts restoring the stored sessions. `ContentView.swift` shows `MainViewController()`, the Compose UI, in a
 SwiftUI view.
 
 ## Run the tests

@@ -1,5 +1,19 @@
 package dev.davwheat.kamereonbrowser.shell
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.davwheat.kamereonbrowser.data.model.Brand
+import dev.davwheat.kamereonbrowser.navigation.AddAccountRoute
+import dev.davwheat.kamereonbrowser.shared.resources.sign_in_ended
+import dev.davwheat.kamereonbrowser.shared.resources.sign_in_ended_action
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -66,15 +80,18 @@ private fun TopLevelRoute.destination(): Destination = when (this) {
 }
 
 @Composable
-fun MainShell(features: Features) {
+fun MainShell(features: Features, viewModel: AppViewModel = metroViewModel()) {
     val navigation = rememberNavigationState()
     val transitions = rememberNavigationTransitions()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val endedSignIns by viewModel.endedSignIns.collectAsStateWithLifecycle()
 
     val entryProvider = entryProvider<NavKey> {
         entry<CarRoute> {
             features.car.Content(
                 onOpenCharge = dropUnlessResumed { navigation.select(ChargeRoute) },
                 onOpenClimate = dropUnlessResumed { navigation.select(ClimateRoute) },
+                onAddAccount = dropUnlessResumed { navigation.push(AddAccountRoute()) },
             )
         }
         entry<ChargeRoute> { features.charge.Content() }
@@ -89,23 +106,45 @@ fun MainShell(features: Features) {
         ) { route ->
             features.inspector.CallDetail(callId = route.callId, onBack = dropUnlessResumed { navigation.goBack() })
         }
+        entry<AddAccountRoute>(
+            metadata = NavDisplay.transitionSpec { transitions.openDetail } +
+                NavDisplay.popTransitionSpec { transitions.closeDetail } +
+                NavDisplay.predictivePopTransitionSpec { transitions.closeDetail },
+        ) { route ->
+            features.signIn.AddAccount(
+                brand = route.brand?.let { name -> Brand.entries.firstOrNull { it.name == name } },
+                onBack = dropUnlessResumed { navigation.goBack() },
+                onSignedIn = { navigation.goBack() },
+            )
+        }
     }
     val entries = navigation.toDecoratedEntries(entryProvider)
 
+    // The sign-in flow takes the whole screen, like the first sign-in, so the destinations hide while it's open.
+    val showsDestinations = navigation.currentRoute !is AddAccountRoute
+
     PinPromptHost()
+    EndedSignInNotice(
+        ended = endedSignIns.firstOrNull(),
+        snackbarHostState = snackbarHostState,
+        onSignIn = { brand -> navigation.push(AddAccountRoute(brand.name)) },
+        onShown = viewModel::acknowledgeEndedSignIn,
+    )
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= RAIL_MIN_WIDTH) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                DestinationRail(navigation)
-                Box(modifier = Modifier.weight(1f)) {
-                    Destinations(entries, navigation, transitions)
+        val wide = maxWidth >= RAIL_MIN_WIDTH
+        Scaffold(
+            contentWindowInsets = WindowInsets(0.dp),
+            bottomBar = { if (!wide && showsDestinations) DestinationBar(navigation) },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+        ) { innerPadding ->
+            if (wide) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    if (showsDestinations) DestinationRail(navigation)
+                    Box(modifier = Modifier.weight(1f)) {
+                        Destinations(entries, navigation, transitions)
+                    }
                 }
-            }
-        } else {
-            Scaffold(
-                contentWindowInsets = WindowInsets(0.dp),
-                bottomBar = { DestinationBar(navigation) },
-            ) { innerPadding ->
+            } else {
                 Destinations(
                     entries = entries,
                     navigation = navigation,
@@ -114,6 +153,31 @@ fun MainShell(features: Features) {
                 )
             }
         }
+    }
+}
+
+// The owner isn't sent back to the sign-in screen while other accounts remain, so this is how they learn of it.
+@Composable
+private fun EndedSignInNotice(
+    ended: Brand?,
+    snackbarHostState: SnackbarHostState,
+    onSignIn: (Brand) -> Unit,
+    onShown: (Brand) -> Unit,
+) {
+    if (ended == null) return
+    val message = stringResource(Res.string.sign_in_ended, ended.maker)
+    val action = stringResource(Res.string.sign_in_ended_action)
+    val signIn by rememberUpdatedState(onSignIn)
+    val shown by rememberUpdatedState(onShown)
+    LaunchedEffect(ended) {
+        val result = snackbarHostState.showSnackbar(
+            message = message,
+            actionLabel = action,
+            withDismissAction = true,
+            duration = SnackbarDuration.Indefinite,
+        )
+        shown(ended)
+        if (result == SnackbarResult.ActionPerformed) signIn(ended)
     }
 }
 

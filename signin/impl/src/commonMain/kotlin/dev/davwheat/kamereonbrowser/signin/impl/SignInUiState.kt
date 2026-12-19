@@ -38,8 +38,15 @@ sealed interface SignInStage {
     data class Code(val brand: Brand, val sentTo: String?) : SignInStage
 }
 
+/** [Welcome] is the first sign-in, with the demo. [AddAccount] signs in to one more maker from inside the app. */
+enum class SignInMode { Welcome, AddAccount }
+
 data class SignInUiState(
     val makers: List<Brand> = emptyList(),
+    /** The makers that already have an account signed in. Choosing one again replaces its account. */
+    val signedIn: List<Brand> = emptyList(),
+    /** The sign-in succeeded and the new account is in the session. */
+    val finished: Boolean = false,
     val stage: SignInStage = SignInStage.ChooseMaker,
     val fieldsFilled: Boolean = false,
     val codeFilled: Boolean = false,
