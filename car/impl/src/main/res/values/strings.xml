@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_title_fallback">Your car</string>
+    <string name="car_checking">Checking…</string>
+    <string name="car_account_button">Cars and account</string>
+
+    <string name="car_loading_cars">Loading your cars</string>
+    <string name="car_loading_battery">Loading the battery reading</string>
+    <string name="car_loading_reading">Loading the reading</string>
+    <string name="car_loading_location">Loading the position</string>
+    <string name="car_try_again">Try again</string>
+    <string name="car_check_again">Check again</string>
+
+    <string name="car_cars_failed_title">Your cars didn\'t load</string>
+    <string name="car_cars_failed_body">The server didn\'t return your cars. Check your connection, then try again.</string>
+    <string name="car_no_cars_title">No cars on this account yet</string>
+    <string name="car_no_cars_body">Add your car to this account in the NissanConnect app, then check again.</string>
+
+    <string name="car_battery_empty_title">No battery reading yet</string>
+    <string name="car_battery_empty_body">The car sends one the next time it connects. Pull down to check again.</string>
+    <string name="car_battery_unsupported">This car doesn\'t report its battery</string>
+    <string name="car_battery_failed_title">The battery reading didn\'t load</string>
+    <string name="car_battery_failed_body">Try again. If it keeps failing, the details below show what the server said.</string>
+    <string name="car_battery_stale">Couldn\'t update the battery</string>
+
+    <string name="car_hero_battery">Battery %1$d percent</string>
+    <string name="car_hero_battery_unknown">Battery level unknown</string>
+    <string name="car_hero_charging">charging</string>
+    <string name="car_hero_plugged_in">plugged in</string>
+    <string name="car_hero_not_plugged_in">not plugged in</string>
+    <string name="car_hero_time_left">%1$s left</string>
+    <string name="car_percent_unit" formatted="false">%</string>
+    <plurals name="car_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <string name="car_hours_minutes">%1$s %2$s</string>
+    <plurals name="car_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+
+    <string name="car_chip_charging">Charging</string>
+    <string name="car_chip_time_left">%1$s left</string>
+    <string name="car_chip_plugged_in">Plugged in</string>
+    <string name="car_chip_not_plugged_in">Not plugged in</string>
+    <string name="car_chip_waiting_for_schedule">Waiting for schedule</string>
+    <string name="car_chip_charge_ended">Charge ended</string>
+    <string name="car_chip_waiting_for_power">Waiting for power</string>
+    <string name="car_chip_flap_open">Charging flap open</string>
+    <string name="car_chip_charging_error">Charging error</string>
+    <string name="car_chip_plug_error">Plug error</string>
+
+    <string name="car_open_charge">Charge</string>
+    <string name="car_open_climate">Climate</string>
+
+    <string name="car_range">Range</string>
+    <string name="car_range_with_climate">%1$s with climate on</string>
+    <string name="car_odometer">Odometer</string>
+    <string name="car_cabin">Cabin</string>
+    <string name="car_cabin_climate_on">Climate on</string>
+    <string name="car_battery_temperature">Battery temperature</string>
+    <string name="car_unit_celsius">°C</string>
+    <string name="car_reading_unsupported">Not reported by this car</string>
+    <string name="car_reading_empty">No reading yet</string>
+    <string name="car_reading_failed">Couldn\'t update</string>
+
+    <string name="car_location_header">Where it is</string>
+    <string name="car_location_last_known">Last known position</string>
+    <string name="car_location_open_maps">Open in Maps</string>
+    <string name="car_location_no_maps">No app on this phone can open a map</string>
+    <string name="car_location_empty_title">The car hasn\'t shared a position yet</string>
+    <string name="car_location_empty_body">Ask the car to send its position, or wait until it next reports one.</string>
+    <string name="car_location_unsupported">This car doesn\'t share its position</string>
+    <string name="car_location_failed_title">The position didn\'t load</string>
+    <string name="car_location_failed_body">Try again. If it keeps failing, the details below show what the server said.</string>
+    <string name="car_location_stale">Couldn\'t update the position</string>
+    <string name="car_location_ask">Ask the car for its position</string>
+    <string name="car_location_wake_warning">This wakes the car. It uses a little of the 12 V battery and mobile data, and the position can take a long time to arrive.</string>
+    <string name="car_location_confirmed">Position updated</string>
+
+    <string name="car_find_header">Find it in a car park</string>
+    <string name="car_find_caption">Hold a button until it fills. The car then flashes its lights or sounds its horn so that you can spot it. It can take a minute to react.</string>
+    <string name="car_flash_lights">Flash lights</string>
+    <string name="car_sound_horn">Sound horn</string>
+    <string name="car_flash_lights_hint">Hold to flash the lights</string>
+    <string name="car_sound_horn_hint">Hold to sound the horn</string>
+    <string name="car_lights_confirmed">Lights flashed</string>
+    <string name="car_horn_confirmed">Horn sounded</string>
+
+
+    <string name="car_sheet_title">Your cars</string>
+    <string name="car_sheet_selected">Selected</string>
+    <string name="car_sheet_vin">VIN ···%1$s</string>
+    <string name="car_demo_chip">Demo mode</string>
+    <string name="car_demo_body">The cars and readings in demo mode are made up. Nothing goes to a real car.</string>
+    <string name="car_distance_title">Distance</string>
+    <string name="car_distance_kilometres">Kilometres</string>
+    <string name="car_distance_miles">Miles</string>
+    <string name="car_sign_out">Sign out</string>
+    <string name="car_rename_action">Rename %1$s</string>
+    <string name="car_rename_title">Name this car</string>
+    <string name="car_rename_body">The name stays on this phone. The car and its app keep their own.</string>
+    <string name="car_rename_label">Name</string>
+    <string name="car_rename_length">%1$d of %2$d characters</string>
+    <string name="car_rename_save">Save</string>
+    <string name="car_rename_cancel">Cancel</string>
+    <string name="car_rename_reset">Use the car\'s own name</string>
+</resources>

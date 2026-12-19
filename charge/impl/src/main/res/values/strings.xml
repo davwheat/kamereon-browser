@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="charge_title">Charge</string>
+    <string name="charge_subtitle">%1$s · %2$s</string>
+
+    <string name="charge_state_charging">Charging</string>
+    <string name="charge_state_plugged_in">Plugged in, not charging</string>
+    <string name="charge_state_waiting_schedule">Waiting for the scheduled time</string>
+    <string name="charge_state_waiting_power">Plugged in, waiting for power</string>
+    <string name="charge_state_ended">Charge ended</string>
+    <string name="charge_state_flap_open">Charging flap open</string>
+    <string name="charge_state_error">The car reports a charging problem</string>
+    <string name="charge_state_unplugged">Not plugged in</string>
+    <string name="charge_level_unit">%</string>
+    <string name="charge_hero_description">Battery %1$s percent, %2$s</string>
+    <string name="charge_hero_description_unknown">Battery level unknown, %1$s</string>
+    <string name="charge_hero_loading">Loading the battery status</string>
+    <string name="charge_stops_at">Stops at %1$d%%</string>
+    <string name="charge_stops_at_assumed">Stops at %1$d%%, as you set</string>
+    <string name="charge_time_left">Time left</string>
+    <string name="charge_power_estimate">Estimated power</string>
+    <string name="charge_power_approx">≈ %1$s</string>
+    <string name="charge_power_unit">kW</string>
+    <string name="charge_power_description">Estimated power about %1$s kilowatts</string>
+
+    <string name="charge_battery_empty_title">No battery status yet</string>
+    <string name="charge_battery_empty_body">The car sends it after it next connects. Pull down to check again.</string>
+    <string name="charge_battery_unsupported_title">This car doesn\'t report its battery</string>
+    <string name="charge_battery_failed_title">Couldn\'t load the battery status</string>
+    <string name="charge_failed_body">Check your connection and try again.</string>
+    <string name="charge_update_failed">Couldn\'t update</string>
+
+    <string name="charge_start">Start charging</string>
+    <string name="charge_stop">Stop charging</string>
+    <string name="charge_stop_caption">Some cars ignore a stop request.</string>
+    <string name="charge_plug_in_hint">Plug in to start a charge from here.</string>
+    <string name="charge_started">Charging started</string>
+    <string name="charge_stopped">Charging stopped</string>
+    <string name="charge_limit_set_result">Charge limit set to %1$d%%</string>
+
+
+    <string name="charge_limit_title">Charge limit</string>
+    <string name="charge_limit_set">Set limit</string>
+    <string name="charge_limit_assumed_explanation">This car doesn\'t report its charge limit. Tell the app where it stops, so that the power estimate is right.</string>
+    <string name="charge_limit_not_set">Not set</string>
+    <string name="charge_limit_saved">Saved on this phone</string>
+    <string name="charge_limit_slider_description">Charge limit, %1$d percent</string>
+    <string name="charge_limit_loading">Loading the charge limit</string>
+    <string name="charge_limit_failed">Couldn\'t load the charge limit.</string>
+
+
+    <string name="charge_try_again">Try again</string>
+
+    <string name="charge_history_title">Past charges</string>
+    <string name="charge_history_count">Charges, 30 days</string>
+    <string name="charge_history_energy">Energy, 30 days</string>
+    <string name="charge_history_typical">Typical charge</string>
+    <string name="charge_history_empty_title">No charges recorded yet</string>
+    <string name="charge_history_empty_body">Charges appear here after the car finishes one.</string>
+    <string name="charge_history_unsupported_title">This car doesn\'t share its charge history</string>
+    <string name="charge_history_unsupported_body">Some cars only show it in the car.</string>
+    <string name="charge_history_failed_title">Couldn\'t load past charges</string>
+    <string name="charge_history_loading">Loading past charges</string>
+    <string name="charge_history_unknown_date">Date unknown</string>
+    <string name="charge_session_levels">%1$d%% to %2$d%%</string>
+    <string name="charge_session_energy_unit">kWh</string>
+</resources>

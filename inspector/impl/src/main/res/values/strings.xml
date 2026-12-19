@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inspector_title">Inspect</string>
+    <plurals name="inspector_call_count">
+        <item quantity="one">%d call</item>
+        <item quantity="other">%d calls</item>
+    </plurals>
+    <string name="inspector_failed_count">%d failed</string>
+    <string name="inspector_subtitle_join">%1$s · %2$s</string>
+    <string name="inspector_no_calls_subtitle">No calls yet</string>
+    <string name="inspector_intro">Every request this app makes to the car\'s servers. Tokens, VINs, and account details are hidden.</string>
+
+    <string name="inspector_clear">Clear</string>
+    <string name="inspector_clear_dialog_title">Clear the call log?</string>
+    <string name="inspector_clear_dialog_body">This removes every call from the log. You can\'t undo this.</string>
+    <string name="inspector_cancel">Cancel</string>
+
+    <string name="inspector_filter_all">All</string>
+    <string name="inspector_filter_failed">Failed</string>
+    <string name="inspector_filter_commands">Commands</string>
+    <string name="inspector_filter_empty">No calls match this filter.</string>
+    <string name="inspector_show_all">Show all</string>
+
+    <string name="inspector_empty_title">No calls yet</string>
+    <string name="inspector_empty_body">Open the Car tab, and each request appears here.</string>
+
+    <string name="inspector_duration_ms">%d ms</string>
+    <string name="inspector_row_supporting">%1$s · %2$s</string>
+    <string name="inspector_row_supporting_hint">%1$s · %2$s · %3$s</string>
+    <string name="inspector_no_response">No response</string>
+
+    <string name="inspector_back">Back</string>
+    <string name="inspector_copy">Copy</string>
+    <string name="inspector_copied">Copied</string>
+    <string name="inspector_call_fallback_title">Call</string>
+    <string name="inspector_detail_subtitle">%1$s · %2$s</string>
+    <string name="inspector_detail_subtitle_no_status">%1$s · No response</string>
+    <string name="inspector_status_description">Status %1$d, %2$s</string>
+
+    <string name="inspector_label_method">Method</string>
+    <string name="inspector_label_host">Host</string>
+    <string name="inspector_label_url">Request</string>
+    <string name="inspector_label_time">Time</string>
+    <string name="inspector_label_duration">Duration</string>
+    <string name="inspector_label_status">Status</string>
+    <string name="inspector_label_failure">Failure</string>
+    <string name="inspector_label_body">Response</string>
+    <string name="inspector_dump_line">%1$s: %2$s</string>
+    <string name="inspector_no_body">No response body</string>
+
+    <string name="inspector_gone_title">This call is no longer in the log</string>
+    <string name="inspector_gone_body">Clearing the log removes its calls. Go back to see the calls that remain.</string>
+
+    <string name="status_ok">OK</string>
+    <string name="status_redirect">Redirected</string>
+    <string name="status_bad_request">Bad request: the server didn\'t accept it</string>
+    <string name="status_unauthorised">Unauthorised: the sign-in expired or was refused</string>
+    <string name="status_forbidden">Forbidden: the car doesn\'t have this feature</string>
+    <string name="status_not_found">Not found: no data yet</string>
+    <string name="status_not_acceptable">Not acceptable: the server refused the Accept header</string>
+    <string name="status_rate_limited">Too many requests: wait and try again</string>
+    <string name="status_client_error">Refused by the server</string>
+    <string name="status_server_error">Server error</string>
+    <string name="status_other">Unexpected status</string>
+    <string name="status_none">No response</string>
+
+    <string name="hint_battery">Battery status</string>
+    <string name="hint_climate">Climate status</string>
+    <string name="hint_location">Location</string>
+    <string name="hint_charge_history">Charge history</string>
+    <string name="hint_mileage">Mileage</string>
+    <string name="hint_vehicle_list">Vehicle list</string>
+    <string name="hint_garage">Garage</string>
+    <string name="hint_user">User profile</string>
+    <string name="hint_charge_limit">Charge limit</string>
+    <string name="hint_charge_schedule">Charge schedule</string>
+    <string name="hint_charge_mode">Charge mode</string>
+    <string name="hint_ev_settings">EV settings</string>
+    <string name="hint_trips">Trip history</string>
+    <string name="hint_lock_status">Lock status</string>
+    <string name="hint_sign_in">Sign-in</string>
+    <string name="hint_token_refresh">Token refresh</string>
+    <string name="hint_action_status">Command status</string>
+    <string name="hint_cmd_refresh_battery">Command: refresh battery</string>
+    <string name="hint_cmd_refresh_location">Command: ask for position</string>
+    <string name="hint_cmd_refresh_climate">Command: refresh climate</string>
+    <string name="hint_cmd_wake">Command: wake up</string>
+    <string name="hint_cmd_climate">Command: climate</string>
+    <string name="hint_cmd_charge">Command: charging</string>
+    <string name="hint_cmd_horn">Command: horn and lights</string>
+    <string name="hint_cmd_lock">Command: lock or unlock</string>
+    <string name="hint_cmd_engine">Command: engine start</string>
+    <string name="hint_cmd_other">Command</string>
+</resources>

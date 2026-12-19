@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Kamereon Browser</string>
+    <string name="destination_car">Car</string>
+    <string name="destination_charge">Charge</string>
+    <string name="destination_climate">Climate</string>
+    <string name="destination_inspect">Inspect</string>
+    <string name="restoring_session">Opening your session</string>
+</resources>

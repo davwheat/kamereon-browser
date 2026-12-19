@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_welcome">Your car, from here.</string>
+    <string name="signin_intro">Sign in with your NissanConnect Services account.</string>
+    <string name="signin_email">Email</string>
+    <string name="signin_password">Password</string>
+    <string name="signin_show_password">Show password</string>
+    <string name="signin_hide_password">Hide password</string>
+    <string name="signin_action">Sign in</string>
+    <string name="signin_signing_in">Signing in</string>
+    <string name="signin_opening_demo">Opening the demo</string>
+    <string name="signin_wrong_credentials">That email and password don\'t match a NissanConnect account. Check them and try again.</string>
+    <string name="signin_failed">Sign-in didn\'t complete.</string>
+    <string name="signin_stuck">Sign-in didn\'t complete. Try again.</string>
+    <string name="signin_demo_failed">The demo didn\'t open. Try again.</string>
+    <string name="signin_reassurance">Your password goes straight to Nissan\'s sign-in service. This app doesn\'t store it.</string>
+    <string name="signin_demo_intro">No car yet? Explore with three example cars. Nothing leaves your phone.</string>
+    <string name="signin_demo_action">Try the demo</string>
+</resources>

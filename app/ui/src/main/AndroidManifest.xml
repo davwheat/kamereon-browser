@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The build-up while a hold-to-confirm button is held is a custom vibration, which the system haptics can't play. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>
