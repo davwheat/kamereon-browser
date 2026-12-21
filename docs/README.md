@@ -5,6 +5,7 @@
 | Page | Content |
 |---|---|
 | [Build and run the app](./building.md) | Prerequisites, builds, and tests on Android and iOS |
+| [Release the app](./releasing.md) | Signing secrets, and how to publish a release |
 | [Architecture](./architecture.md) | Modules, accounts and sessions, commands, and how to add a car maker |
 | [Design system](./design-system.md) | The rules for colour, type, shape, motion, haptics, and writing |
 
