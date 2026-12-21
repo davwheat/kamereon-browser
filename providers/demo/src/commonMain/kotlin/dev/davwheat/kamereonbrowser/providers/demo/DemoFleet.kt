@@ -235,7 +235,7 @@ internal class DemoCar(
         }
     }
 
-    // Instant.toString drops a zero fraction, but the Micra always sends milliseconds.
+    // Instant.toString drops a zero fraction, but cars with model code HTB always send milliseconds.
     private fun format(instant: Instant): String = when (timePrecision) {
         TimePrecision.MILLIS -> instant.truncatedTo(1).let { if (it.nanosecondsOfSecond == 0) it + 1.milliseconds else it }.toString()
         TimePrecision.SECONDS -> instant.truncatedTo(1_000).toString()

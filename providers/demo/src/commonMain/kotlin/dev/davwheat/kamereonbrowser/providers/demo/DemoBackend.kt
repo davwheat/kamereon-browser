@@ -46,7 +46,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * An in-memory account with three cars modelled on the cars in docs/nissan-vehicles.md. Responses are built in the
+ * An in-memory account with three cars modelled on the generations in docs/nissan-vehicles.md. Responses are built in the
  * Nissan wire format and read back with the real parsers, so demo mode exercises the same code paths.
  */
 internal class DemoBackend(

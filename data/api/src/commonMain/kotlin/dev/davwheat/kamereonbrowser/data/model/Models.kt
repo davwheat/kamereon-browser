@@ -159,7 +159,7 @@ data class BatteryStatus(
     /** The power that the car reports, in kW. Negative while it gives power back. Null when the car doesn't report it. */
     val reportedPowerKw: Double? = null,
 ) {
-    // The Micra omits plugStatus when unplugged, so a positive charging state is the only cable signal.
+    // Some Nissans, such as model code HTB, omit plugStatus when unplugged, so a positive charging state is the only cable signal.
     val isCableConnected: Boolean
         get() = plug == PlugState.PLUGGED_IN || (plug == PlugState.UNKNOWN && charging in CABLE_STATES)
 

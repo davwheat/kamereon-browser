@@ -71,14 +71,13 @@ internal data class RenaultModel(
     )
 
     companion object {
-        // No source gives a range per model; another client offers 17 to 27 °C for every Renault group car.
+        // No known source gives a range per model, so every model gets this conservative one.
         val CLIMATE_TEMPERATURES = ClimateTemperatures(17.0, 27.0)
 
         private val SENDABLE_STARTS = setOf(ChargeStartRoute.CAR_ADAPTER, ChargeStartRoute.CHARGE_MODULE, ChargeStartRoute.PAUSE_RESUME)
 
         private val NO_CHARGE = RenaultModel(chargeStart = ChargeStartRoute.NONE, chargeStop = ChargeStopRoute.NONE)
 
-        // renault-api, main branch, downloaded on December 19, 2026.
         private val TABLE: Map<String, RenaultModel> = mapOf(
             "A4E1VE" to RenaultModel(chargeStart = ChargeStartRoute.SETTINGS, chargeStop = ChargeStopRoute.NONE),
             "A5E1AE" to RenaultModel(chargeStart = ChargeStartRoute.SETTINGS, chargeStop = ChargeStopRoute.NONE),

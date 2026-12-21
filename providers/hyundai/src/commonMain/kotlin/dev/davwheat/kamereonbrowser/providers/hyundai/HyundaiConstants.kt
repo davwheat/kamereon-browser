@@ -5,7 +5,7 @@ package dev.davwheat.kamereonbrowser.providers.hyundai
  * with a fingerprint error (`9035`, `9036`, or `9037`), compare this file with the newest release of
  * hyundai_kia_connect_api (HKC) and evcc. See docs/hyundai.md for how to update it.
  *
- * Nothing here was checked against Hyundai's servers by this app. Each value comes from the source named next to it.
+ * These values are unverified against Hyundai's servers. Each value comes from the source named next to it.
  * The values from HKC and evcc are used under the MIT licence. The notices are in
  * app/ui/src/commonMain/composeResources/files/licenses/, so both apps ship them.
  */

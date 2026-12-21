@@ -1,12 +1,13 @@
 # Hyundai (Bluelink Europe)
 
-Hyundai's European connected-car service, Bluelink, has its own sign-in (the CCI identity service) and its own vehicle API.
-It isn't part of Kamereon, so nothing on the Nissan or Renault pages applies to it.
+Hyundai's European connected-car service, Bluelink, has its own sign-in and its own vehicle API. It isn't part of Kamereon.
 
-**Everything in this page is marked Client.** It comes from the source of two open-source clients: hyundai_kia_connect_api
-(HKC, Python, the library behind the Home Assistant integration) and evcc (Go). Where they disagree, a third client,
-bluelinky (TypeScript), is named too. Nothing in this page was checked against Hyundai's servers. No request was made with a
-real account, a fake account, or a car, because Hyundai flags unusual sign-in activity on accounts.
+Statements in this page are [unverified](./README.md#verified-and-unverified-statements). They come from the following
+open-source clients:
+
+- [hyundai_kia_connect_api](https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api) (HKC)
+- [evcc](https://github.com/evcc-io/evcc)
+- [bluelinky](https://github.com/Hacksore/bluelinky), where it differs from the other two
 
 ## Hosts
 
@@ -16,10 +17,7 @@ real account, a fake account, or a car, because Hyundai flags unusual sign-in ac
 | CCI | `https://cci-api-eu.hyundai.com` | Tokens: the code exchange, the exchange for a vehicle API token, and refresh |
 | Vehicle API | `https://prd.eu-ccapi.hyundai.com:8080` | Vehicles, status, location, commands, the PIN, and command records |
 
-The vehicle API listens on port `8080`. HKC `KiaUvoApiEU.py` names the hosts `LOGIN_FORM_HOST`, `CCI_API_URL`, and
-`BASE_URL`.
-
-## Constants and their sources
+## Constants
 
 Hyundai changes some of these values with releases of its OneApp. The app keeps all of them in one file,
 `providers/hyundai/src/commonMain/kotlin/dev/davwheat/kamereonbrowser/providers/hyundai/HyundaiConstants.kt`, with the source of
@@ -42,7 +40,7 @@ HKC and evcc are MIT-licensed. The app ships their notices, with bluelinky's, in
 
 ## Sign-in
 
-### 1. Authorization page and password key
+### 1. Authorisation page and password key
 
 ```
 GET https://idpconnect-eu.hyundai.com/auth/api/v2/user/oauth2/authorize?response_type=code&client_id=CLIENT_ID&redirect_uri=REDIRECT_URI&lang=en&state=ccsp&country=de
@@ -68,13 +66,13 @@ lowercase hexadecimal. Don't follow the redirect. Read its `Location` header:
 
 | `Location` contains | Meaning |
 |---|---|
-| `code=` | Success. Keep the authorization code. |
+| `code=` | Success. Keep the authorisation code. |
 | `error` with an invalid-credentials message | Wrong email address or password |
 | `/web/v1/user/authorization` | The account has terms to accept in the Bluelink app first |
 | `authorize` | The sign-in page came back, which HKC treats as wrong credentials |
 
-Some European accounts accept only the first 20 characters of a longer password (HKC issue #1979), so this app sends
-the password unchanged and leaves the owner to try a shorter one.
+Some accounts accept only the first 20 characters of a longer password (HKC issue #1979). The app sends the password
+unchanged.
 
 ### 3. CCI tokens
 
@@ -202,19 +200,19 @@ The fingerprint key pieces and app identity come from one build of the Android O
 build, sign-in and refresh fail with `9035`, `9036`, or `9037`, and the app shows "Hyundai changed its sign-in and the app
 needs an update."
 
-To update the constants, do the following:
+To update the constants, follow these steps:
 
-1. Read the newest `cci_fingerprint.py` and `KiaUvoApiEU.py` in HKC, and `vehicle/bluelink/cci.go` and
+1. Read the latest `cci_fingerprint.py` and `KiaUvoApiEU.py` in HKC, and `vehicle/bluelink/cci.go` and
    `vehicle/bluelink.go` in evcc.
 2. Copy the changed values into `HyundaiConstants.kt`, and update the source comments.
 3. If the fingerprint's message or key order changed, update `CciFingerprint` in `HyundaiSigning.kt` and the vectors in
    `HyundaiSigningTest.kt`.
 4. Run the `:providers:hyundai` tests on Android and iOS.
 
-## What this app implements
+## App behaviour
 
-The `:providers:hyundai` module implements this page for Hyundai Europe only. Kia and Genesis use other constants and
-aren't offered.
+The `:providers:hyundai` module supports Hyundai Europe only. Kia and Genesis use the same platform with other constants, and
+the app doesn't support them.
 
 | Step | What the app does |
 |---|---|
@@ -230,7 +228,7 @@ aren't offered.
 | PIN | Asked for in a sheet when a CCS2 car's command needs a control token. The token stays in memory for up to 10 minutes. The app stops asking when one more wrong PIN would lock it. The count is kept in memory only. |
 | Command outcome | The notification records. Requests for fresh status are confirmed by reading the car's state again. |
 
-### Where HKC and evcc disagree
+### Differences between the sources
 
 | Question | HKC | evcc or bluelinky | The app |
 |---|---|---|---|
