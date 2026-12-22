@@ -4,6 +4,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
+/** A battery that's nearly empty. The same in light and dark, and never dynamic, so it always reads as a warning. */
+val LowBatteryAmber = Color(0xFFFF9800)
+val OnLowBatteryAmber = Color(0xFF2B1600)
+
 // Used where the system has no dynamic palette: below Android 12, and on iOS. Seeded from chameleon green.
 internal val FallbackLightColorScheme = lightColorScheme(
     primary = Color(0xFF2E6A44),

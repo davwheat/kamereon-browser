@@ -68,7 +68,25 @@ fun ShapeBadge(
     spinning: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val shape = rememberMorphingShape(polygon)
+    ShapeBadge(
+        shape = rememberMorphingShape(polygon),
+        color = color,
+        modifier = modifier,
+        contentColor = contentColor,
+        spinning = spinning,
+        content = content,
+    )
+}
+
+@Composable
+internal fun ShapeBadge(
+    shape: Shape,
+    color: Color,
+    modifier: Modifier,
+    contentColor: Color,
+    spinning: Boolean,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val animatedColor by animateColorAsState(
         targetValue = color,
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),

@@ -27,8 +27,9 @@ import dev.davwheat.kamereonbrowser.data.model.PlugState
 import dev.davwheat.kamereonbrowser.ui.component.AnimatedNumeral
 import dev.davwheat.kamereonbrowser.ui.component.ProblemNote
 import dev.davwheat.kamereonbrowser.ui.component.SectionLoading
-import dev.davwheat.kamereonbrowser.ui.component.ShapeBadge
+import dev.davwheat.kamereonbrowser.ui.component.PointedShape
 import dev.davwheat.kamereonbrowser.ui.component.ShrinkToFit
+import dev.davwheat.kamereonbrowser.ui.component.SpikyBadge
 import dev.davwheat.kamereonbrowser.ui.component.StateKind
 import dev.davwheat.kamereonbrowser.ui.component.StateMessage
 import dev.davwheat.kamereonbrowser.ui.component.StatusChip
@@ -37,8 +38,12 @@ import dev.davwheat.kamereonbrowser.ui.component.UnsupportedTile
 import dev.davwheat.kamereonbrowser.ui.format.durationText
 import dev.davwheat.kamereonbrowser.ui.format.failureDetail
 import dev.davwheat.kamereonbrowser.ui.theme.KamereonTheme
+import dev.davwheat.kamereonbrowser.ui.theme.LowBatteryAmber
+import dev.davwheat.kamereonbrowser.ui.theme.OnLowBatteryAmber
 import dev.davwheat.kamereonbrowser.ui.theme.Space
 import dev.davwheat.kamereonbrowser.ui.theme.StateShapes
+import dev.davwheat.kamereonbrowser.ui.theme.batterySpikiness
+import dev.davwheat.kamereonbrowser.ui.theme.isBatteryLow
 import dev.davwheat.kamereonbrowser.car.impl.resources.Res
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_loading_cars
 import dev.davwheat.kamereonbrowser.car.impl.resources.car_hero_battery
@@ -89,6 +94,10 @@ import dev.davwheat.kamereonbrowser.ui.resources.sym_error
 import dev.davwheat.kamereonbrowser.ui.resources.sym_mode_fan
 
 private const val HERO_TEXT_FRACTION = 0.6f
+
+private val ChargingShape = PointedShape(StateShapes.Charging, points = 10)
+private val PluggedInShape = PointedShape(StateShapes.PluggedIn, points = 12)
+private val RestingShape = PointedShape(StateShapes.Resting, points = 10)
 
 /** The battery hero with its status chips, or whatever replaces it while there's no reading. */
 @Composable
@@ -151,16 +160,23 @@ internal fun BatteryHero(
 @Composable
 private fun BatteryBadge(status: BatteryStatus, size: Dp) {
     val scheme = MaterialTheme.colorScheme
-    val (polygon, color) = when {
-        status.isCharging -> StateShapes.Charging to scheme.tertiaryContainer
-        status.isCableConnected -> StateShapes.PluggedIn to scheme.primaryContainer
-        else -> StateShapes.Resting to scheme.primaryContainer
+    val shape = when {
+        status.isCharging -> ChargingShape
+        status.isCableConnected -> PluggedInShape
+        else -> RestingShape
+    }
+    val (color, contentColor) = when {
+        isBatteryLow(status.levelPercent) -> LowBatteryAmber to OnLowBatteryAmber
+        status.isCharging -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+        else -> scheme.primaryContainer to scheme.onPrimaryContainer
     }
     val description = heroDescription(status)
 
-    ShapeBadge(
-        polygon = polygon,
+    SpikyBadge(
+        shape = shape,
+        spikiness = batterySpikiness(status.levelPercent),
         color = color,
+        contentColor = contentColor,
         spinning = status.isCharging,
         modifier = Modifier
             .size(size)

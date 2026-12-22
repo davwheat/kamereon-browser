@@ -16,6 +16,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,8 +71,11 @@ import dev.davwheat.kamereonbrowser.ui.resources.sym_bolt_fill1
 import dev.davwheat.kamereonbrowser.ui.resources.sym_electrical_services
 import dev.davwheat.kamereonbrowser.ui.resources.sym_error
 import dev.davwheat.kamereonbrowser.ui.theme.KamereonTheme
+import dev.davwheat.kamereonbrowser.ui.theme.LowBatteryAmber
+import dev.davwheat.kamereonbrowser.ui.theme.OnLowBatteryAmber
 import dev.davwheat.kamereonbrowser.ui.theme.Space
 import dev.davwheat.kamereonbrowser.ui.theme.StateShapes
+import dev.davwheat.kamereonbrowser.ui.theme.isBatteryLow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -79,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 private val BadgeSize = 64.dp
 private val TrackThickness = 8.dp
 private val TrackHeight = 20.dp
+private const val LOW_TRACK_ALPHA = 0.2f
 
 internal enum class ChargePhase {
     Charging,
@@ -130,17 +135,26 @@ private fun ChargePhase.headline(): String = stringResource(
 internal fun HeroPanel(
     charging: Boolean,
     modifier: Modifier = Modifier,
+    low: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val spec = MaterialTheme.motionScheme.slowEffectsSpec<Color>()
     val container by animateColorAsState(
-        targetValue = if (charging) scheme.tertiaryContainer else scheme.primaryContainer,
+        targetValue = when {
+            low -> LowBatteryAmber
+            charging -> scheme.tertiaryContainer
+            else -> scheme.primaryContainer
+        },
         animationSpec = spec,
         label = "heroContainer",
     )
     val onContainer by animateColorAsState(
-        targetValue = if (charging) scheme.onTertiaryContainer else scheme.onPrimaryContainer,
+        targetValue = when {
+            low -> OnLowBatteryAmber
+            charging -> scheme.onTertiaryContainer
+            else -> scheme.onPrimaryContainer
+        },
         animationSpec = spec,
         label = "heroContent",
     )
@@ -169,13 +183,14 @@ internal fun ChargeHero(
     val charging = phase == ChargePhase.Charging
     val headline = phase.headline()
     val level = status.levelPercent?.coerceIn(0, 100)
+    val low = isBatteryLow(level)
     val description = if (level != null) {
         stringResource(Res.string.charge_hero_description, level.toString(), headline)
     } else {
         stringResource(Res.string.charge_hero_description_unknown, headline)
     }
 
-    HeroPanel(charging = charging, modifier = modifier) {
+    HeroPanel(charging = charging, modifier = modifier, low = low) {
         Row(
             modifier = Modifier.clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
@@ -185,9 +200,9 @@ internal fun ChargeHero(
                 LevelNumeral(level)
                 Text(text = headline, style = MaterialTheme.typography.headlineSmall)
             }
-            PhaseBadge(phase)
+            PhaseBadge(phase, low)
         }
-        LevelTrack(level = level, charging = charging)
+        LevelTrack(level = level, charging = charging, low = low)
         if (limit != null) {
             Text(
                 text = stringResource(
@@ -218,7 +233,7 @@ private fun LevelNumeral(level: Int?) {
 }
 
 @Composable
-private fun PhaseBadge(phase: ChargePhase) {
+private fun PhaseBadge(phase: ChargePhase, low: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val (polygon: RoundedPolygon, color: Color, icon: DrawableResource) = when (phase) {
         ChargePhase.Charging -> Triple(StateShapes.Charging, scheme.tertiary, UiRes.drawable.sym_bolt_fill1)
@@ -228,9 +243,11 @@ private fun PhaseBadge(phase: ChargePhase) {
             Triple(StateShapes.PluggedIn, scheme.primary, UiRes.drawable.sym_swap_horiz)
         else -> Triple(StateShapes.PluggedIn, scheme.primary, UiRes.drawable.sym_electrical_services)
     }
+    val amber = low && phase != ChargePhase.Problem
     ShapeBadge(
         polygon = polygon,
-        color = color,
+        color = if (amber) OnLowBatteryAmber else color,
+        contentColor = if (amber) LowBatteryAmber else contentColorFor(color),
         spinning = phase == ChargePhase.Charging,
         modifier = Modifier.size(BadgeSize),
     ) {
@@ -239,7 +256,7 @@ private fun PhaseBadge(phase: ChargePhase) {
 }
 
 @Composable
-private fun LevelTrack(level: Int?, charging: Boolean) {
+private fun LevelTrack(level: Int?, charging: Boolean, low: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val waving = charging && !KamereonTheme.reducedMotion
     val strokeWidth = with(LocalDensity.current) { TrackThickness.toPx() }
@@ -249,8 +266,16 @@ private fun LevelTrack(level: Int?, charging: Boolean) {
     LinearWavyProgressIndicator(
         progress = { fraction },
         modifier = Modifier.fillMaxWidth().height(TrackHeight),
-        color = if (charging) scheme.tertiary else scheme.primary,
-        trackColor = if (charging) scheme.surfaceContainerHighest else scheme.surfaceContainerHigh,
+        color = when {
+            low -> OnLowBatteryAmber
+            charging -> scheme.tertiary
+            else -> scheme.primary
+        },
+        trackColor = when {
+            low -> OnLowBatteryAmber.copy(alpha = LOW_TRACK_ALPHA)
+            charging -> scheme.surfaceContainerHighest
+            else -> scheme.surfaceContainerHigh
+        },
         stroke = stroke,
         trackStroke = stroke,
         amplitude = { if (waving) 1f else 0f },

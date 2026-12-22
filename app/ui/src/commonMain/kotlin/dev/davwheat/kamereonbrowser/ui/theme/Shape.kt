@@ -11,8 +11,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.graphics.shapes.CornerRounding
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.star
 
 /**
  * The expressive shapes, by meaning. A shape says what state the car is in before the text is read,
@@ -20,7 +22,14 @@ import androidx.graphics.shapes.RoundedPolygon
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 object StateShapes {
-    val Resting: RoundedPolygon get() = MaterialShapes.Cookie9Sided
+    /** Like the Material cookies, but with an even number of points so that they can alternate as the battery empties. */
+    val Resting: RoundedPolygon by lazy {
+        RoundedPolygon.star(
+            numVerticesPerRadius = 10,
+            innerRadius = 0.8f,
+            rounding = CornerRounding(radius = 0.5f),
+        ).normalized()
+    }
     val PluggedIn: RoundedPolygon get() = MaterialShapes.Cookie12Sided
     val Charging: RoundedPolygon get() = MaterialShapes.SoftBurst
     val ClimateOn: RoundedPolygon get() = MaterialShapes.Sunny
@@ -36,7 +45,7 @@ object StateShapes {
 
 // A spatial spring overshoots its target. A little extrapolation makes the morph feel elastic;
 // more than this folds the outline over itself.
-private const val MORPH_OVERSHOOT = 0.15f
+internal const val MORPH_OVERSHOOT = 0.15f
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class MorphShape(
