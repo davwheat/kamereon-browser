@@ -7,6 +7,7 @@
 | [Build and run the app](./building.md) | Prerequisites, builds, and tests on Android and iOS |
 | [Release the app](./releasing.md) | Signing secrets, and how to publish a release |
 | [Architecture](./architecture.md) | Modules, accounts and sessions, commands, and how to add a car maker |
+| [Privacy policy](./privacy.md) | What the app sends and stores, and how to delete it |
 | [Design system](./design-system.md) | The rules for colour, type, shape, motion, haptics, and writing |
 
 ## The APIs
