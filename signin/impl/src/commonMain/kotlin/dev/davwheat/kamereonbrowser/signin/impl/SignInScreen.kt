@@ -3,7 +3,6 @@ package dev.davwheat.kamereonbrowser.signin.impl
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.rememberUpdatedState
-import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_add_intro
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_add_title
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_back
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_maker_signed_in
@@ -62,7 +61,6 @@ import dev.davwheat.kamereonbrowser.signin.impl.resources.Res
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_action
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_change_maker
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_choose_maker
-import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_choose_maker_intro
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_code_action
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_code_cancel
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_code_sent
@@ -70,7 +68,6 @@ import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_code_sent_to
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_code_title
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_intro
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_maker_description
-import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_welcome
 import dev.davwheat.kamereonbrowser.ui.component.ActionButton
 import dev.davwheat.kamereonbrowser.ui.component.ActionSize
 import dev.davwheat.kamereonbrowser.ui.component.ActionStyle
@@ -239,11 +236,6 @@ private fun MakerPicker(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            text = stringResource(if (signedIn.isEmpty()) Res.string.signin_choose_maker_intro else Res.string.signin_add_intro),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Column(
             modifier = Modifier.padding(top = Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
@@ -324,19 +316,21 @@ private fun CredentialsStage(
 ) {
     Column(modifier = Modifier.padding(top = Space.xl), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(
-            text = stringResource(Res.string.signin_welcome),
+            text = brand.maker,
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            text = stringResource(Res.string.signin_intro, brand.account.orEmpty()),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        brand.account?.let { account ->
+            Text(
+                text = stringResource(Res.string.signin_intro, account),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (replaces) {
             Text(
-                text = stringResource(Res.string.signin_replaces, brand.account ?: brand.maker),
+                text = stringResource(Res.string.signin_replaces),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

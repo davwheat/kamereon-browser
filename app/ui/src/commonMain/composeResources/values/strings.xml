@@ -27,9 +27,9 @@
     <string name="ui_failure_detail">%1$s · %2$s</string>
     <string name="ui_failure_no_status">no response</string>
 
-    <string name="ui_command_waiting">Waiting for the car to answer</string>
-    <string name="ui_command_unconfirmed">Sent, but the car hasn't confirmed it. Check again in a few minutes.</string>
-    <string name="ui_command_failed">The command didn't go through.</string>
+    <string name="ui_command_waiting">Waiting for car…</string>
+    <string name="ui_command_unconfirmed">Sent, not yet confirmed. Check again shortly.</string>
+    <string name="ui_command_failed">Command failed</string>
     <string name="ui_dismiss">Dismiss</string>
 
     <string name="ui_unit_km">km</string>

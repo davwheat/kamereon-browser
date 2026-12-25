@@ -7,22 +7,21 @@
     </plurals>
     <string name="inspector_failed_count">%1$d failed</string>
     <string name="inspector_subtitle_join">%1$s · %2$s</string>
-    <string name="inspector_no_calls_subtitle">No calls yet</string>
-    <string name="inspector_intro">Every request this app makes to the car's servers. Tokens, VINs, and account details are hidden.</string>
+    <string name="inspector_intro">Tokens, VINs, and account details are hidden.</string>
 
     <string name="inspector_clear">Clear</string>
-    <string name="inspector_clear_dialog_title">Clear the call log?</string>
-    <string name="inspector_clear_dialog_body">This removes every call from the log. You can't undo this.</string>
+    <string name="inspector_clear_dialog_title">Clear log?</string>
+    <string name="inspector_clear_dialog_body">This removes all recorded calls.</string>
     <string name="inspector_cancel">Cancel</string>
 
     <string name="inspector_filter_all">All</string>
     <string name="inspector_filter_failed">Failed</string>
     <string name="inspector_filter_commands">Commands</string>
-    <string name="inspector_filter_empty">No calls match this filter.</string>
+    <string name="inspector_filter_empty">No matching calls.</string>
     <string name="inspector_show_all">Show all</string>
 
     <string name="inspector_empty_title">No calls yet</string>
-    <string name="inspector_empty_body">Open the Car tab, and each request appears here.</string>
+    <string name="inspector_empty_body">Requests appear here as you use the app.</string>
 
     <string name="inspector_duration_ms">%1$s ms</string>
     <string name="inspector_row_supporting">%1$s · %2$s</string>
@@ -48,18 +47,18 @@
     <string name="inspector_dump_line">%1$s: %2$s</string>
     <string name="inspector_no_body">No response body</string>
 
-    <string name="inspector_gone_title">This call is no longer in the log</string>
-    <string name="inspector_gone_body">Clearing the log removes its calls. Go back to see the calls that remain.</string>
+    <string name="inspector_gone_title">Call not found</string>
+    <string name="inspector_gone_body">It may have been cleared from the log.</string>
 
     <string name="status_ok">OK</string>
     <string name="status_redirect">Redirected</string>
-    <string name="status_bad_request">Bad request: the server didn't accept it</string>
-    <string name="status_unauthorised">Unauthorised: the sign-in expired or was refused</string>
-    <string name="status_forbidden">Forbidden: the car doesn't have this feature</string>
-    <string name="status_not_found">Not found: no data yet</string>
-    <string name="status_not_acceptable">Not acceptable: the server refused the Accept header</string>
-    <string name="status_rate_limited">Too many requests: wait and try again</string>
-    <string name="status_client_error">Refused by the server</string>
+    <string name="status_bad_request">Bad request</string>
+    <string name="status_unauthorised">Unauthorised</string>
+    <string name="status_forbidden">Forbidden</string>
+    <string name="status_not_found">Not found</string>
+    <string name="status_not_acceptable">Not acceptable</string>
+    <string name="status_rate_limited">Too many requests</string>
+    <string name="status_client_error">Client error</string>
     <string name="status_server_error">Server error</string>
     <string name="status_other">Unexpected status</string>
     <string name="status_none">No response</string>
@@ -82,7 +81,7 @@
     <string name="hint_token_refresh">Token refresh</string>
     <string name="hint_action_status">Command status</string>
     <string name="hint_cmd_refresh_battery">Command: refresh battery</string>
-    <string name="hint_cmd_refresh_location">Command: ask for position</string>
+    <string name="hint_cmd_refresh_location">Command: refresh location</string>
     <string name="hint_cmd_refresh_climate">Command: refresh climate</string>
     <string name="hint_cmd_wake">Command: wake up</string>
     <string name="hint_cmd_climate">Command: climate</string>

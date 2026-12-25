@@ -12,43 +12,39 @@
     <string name="climate_hero_off">Climate off</string>
     <string name="climate_hero_unknown">Climate state unknown</string>
     <string name="climate_hero_cabin">%1$s, cabin %2$d degrees</string>
-    <string name="climate_loading">Loading the climate reading</string>
+    <string name="climate_loading">Loading climate</string>
 
     <string name="climate_chip_outside">Outside %1$d °C</string>
-    <string name="climate_chip_target">Car set to %1$s °C</string>
+    <string name="climate_chip_target">Target %1$s °C</string>
     <string name="climate_chip_problem">Couldn't update</string>
 
-    <string name="climate_set_to">Set to</string>
+    <string name="climate_set_to">Target</string>
     <string name="climate_lower">Lower temperature</string>
     <string name="climate_raise">Raise temperature</string>
     <string name="climate_target_description">%1$s degrees</string>
-    <string name="climate_range_hint">Choose from %1$s to %2$s °C.</string>
-    <string name="climate_range_hint_steps">Choose from %1$s to %2$s °C, in steps of %3$s °C.</string>
-    <string name="climate_target_next_start">The car uses this the next time you start climate.</string>
+    <string name="climate_target_next_start">Applies on next start.</string>
 
     <string name="climate_start">Start climate</string>
     <string name="climate_stop">Stop climate</string>
-    <string name="climate_stop_in_car">The app can't stop the climate on this car. Stop it in the car.</string>
-    <string name="climate_start_unavailable">This car can't start its climate from the app.</string>
-    <string name="climate_low_battery">The battery is at %1$d% and the car isn't plugged in. Climate uses charge.</string>
+    <string name="climate_stop_in_car">Stop climate from the car.</string>
+    <string name="climate_start_unavailable">Start climate from the car.</string>
+    <string name="climate_low_battery">Battery at %1$d% and unplugged.</string>
 
-    <string name="climate_out_of_date">Out of date?</string>
-    <string name="climate_out_of_date_body">Readings come from the car's last report, which can be hours old.</string>
-    <string name="climate_ask_car">Ask the car for a new reading</string>
-    <string name="climate_wake_warning">This wakes the car and uses a little of its 12 V battery and mobile data.</string>
+    <string name="climate_ask_car">Refresh from car</string>
+    <string name="climate_wake_warning">Wakes the car and uses the 12 V battery.</string>
 
 
     <string name="climate_started">Climate started</string>
     <string name="climate_stopped">Climate stopped</string>
-    <string name="climate_new_reading">The car sent a new reading</string>
+    <string name="climate_new_reading">Climate updated</string>
 
-    <string name="climate_unsupported_title">This car doesn't offer remote climate</string>
-    <string name="climate_unsupported_body">The car's servers say that it can't run its climate remotely. If that's changed, check again.</string>
+    <string name="climate_unsupported_title">Remote climate not supported</string>
+    <string name="climate_unsupported_body">This car doesn't support remote climate.</string>
     <string name="climate_check_again">Check again</string>
-    <string name="climate_failed_title">Couldn't load the climate</string>
-    <string name="climate_failed_body">The server didn't send the climate reading. Check your connection and try again.</string>
+    <string name="climate_failed_title">Couldn't load climate</string>
+    <string name="climate_failed_body">Check your connection and try again.</string>
     <string name="climate_try_again">Try again</string>
-    <string name="climate_empty_title">No climate reading yet</string>
-    <string name="climate_empty_body">The car hasn't reported its climate. Ask the car for a new reading, or check again after your next drive.</string>
-    <string name="climate_empty_body_no_ask">The car hasn't reported its climate. Check again after your next drive.</string>
+    <string name="climate_empty_title">No climate data</string>
+    <string name="climate_empty_body">Request an update below, or check again after driving.</string>
+    <string name="climate_empty_body_no_ask">Check again after your next drive.</string>
 </resources>

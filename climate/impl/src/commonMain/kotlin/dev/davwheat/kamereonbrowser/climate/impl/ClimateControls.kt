@@ -25,11 +25,7 @@ import dev.davwheat.kamereonbrowser.climate.impl.resources.Res
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_ask_car
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_low_battery
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_lower
-import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_out_of_date
-import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_out_of_date_body
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_raise
-import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_range_hint
-import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_range_hint_steps
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_set_to
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_start
 import dev.davwheat.kamereonbrowser.climate.impl.resources.climate_start_unavailable
@@ -122,16 +118,6 @@ internal fun TemperaturePicker(
                     onClick = { onChange(celsius + range.stepC) },
                 )
             }
-            Text(
-                text = stringResource(
-                    if (range.hasFractionalSteps) Res.string.climate_range_hint_steps else Res.string.climate_range_hint,
-                    formatDecimal(range.minC, decimals).orEmpty(),
-                    formatDecimal(range.maxC, decimals).orEmpty(),
-                    formatDecimal(range.stepC, decimals).orEmpty(),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             if (climateOn) {
                 Text(
                     text = stringResource(Res.string.climate_target_next_start),
@@ -245,12 +231,6 @@ internal fun OutOfDateGroup(
             modifier = Modifier.padding(Space.lg),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
-            Text(text = stringResource(Res.string.climate_out_of_date), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(Res.string.climate_out_of_date_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Text(
                 text = stringResource(Res.string.climate_wake_warning),
                 style = MaterialTheme.typography.bodySmall,

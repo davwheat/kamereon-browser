@@ -46,7 +46,6 @@ import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_empty_tit
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_failed_count
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_filter_empty
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_intro
-import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_no_calls_subtitle
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_show_all
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_subtitle_join
 import dev.davwheat.kamereonbrowser.inspector.impl.resources.inspector_title
@@ -84,7 +83,7 @@ internal fun LogScreen(
         topBar = {
             MediumFlexibleTopAppBar(
                 title = { Text(stringResource(Res.string.inspector_title)) },
-                subtitle = { Text(subtitle(state)) },
+                subtitle = subtitle(state)?.let { text -> { Text(text) } },
                 actions = {
                     TextButton(onClick = { confirmingClear = true }, enabled = state.calls.isNotEmpty()) {
                         Icon(
@@ -111,14 +110,14 @@ internal fun LogScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(Space.segmentGap),
             ) {
-                item(key = "intro") {
-                    Text(
-                        text = stringResource(Res.string.inspector_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (state.calls.isNotEmpty()) {
+                    item(key = "intro") {
+                        Text(
+                            text = stringResource(Res.string.inspector_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     item(key = "filter") {
                         FilterRow(
                             selected = filter,
@@ -173,8 +172,8 @@ internal fun LogScreen(
 }
 
 @Composable
-private fun subtitle(state: InspectorUiState): String {
-    if (state.calls.isEmpty()) return stringResource(Res.string.inspector_no_calls_subtitle)
+private fun subtitle(state: InspectorUiState): String? {
+    if (state.calls.isEmpty()) return null
     val count = pluralStringResource(Res.plurals.inspector_call_count, state.calls.size, state.calls.size)
     val failed = state.failedCount
     return if (failed == 0) {

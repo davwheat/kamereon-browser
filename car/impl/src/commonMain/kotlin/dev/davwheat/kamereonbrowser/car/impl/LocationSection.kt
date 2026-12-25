@@ -177,23 +177,18 @@ private fun PositionCard(
                 Spacer(Modifier.size(Space.md))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(Res.string.car_location_last_known),
-                        style = MaterialTheme.typography.titleMedium,
+                        text = formatCoordinates(location.latitude, location.longitude),
+                        style = KamereonTheme.type.code,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
-                    location.updatedAt?.let {
-                        Text(
-                            text = updatedText(it, now),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        text = location.updatedAt?.let { updatedText(it, now) }
+                            ?: stringResource(Res.string.car_location_last_known),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-            Text(
-                text = formatCoordinates(location.latitude, location.longitude),
-                style = KamereonTheme.type.code,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             ActionButton(
                 text = stringResource(Res.string.car_location_open_maps),
                 onClick = { onOpenMaps(location) },

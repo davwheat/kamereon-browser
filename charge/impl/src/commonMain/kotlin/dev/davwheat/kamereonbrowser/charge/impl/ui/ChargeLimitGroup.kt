@@ -33,7 +33,6 @@ import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_limit_set
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_limit_set_in_car
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_limit_slider_description
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_limit_title
-import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_update_failed
 import dev.davwheat.kamereonbrowser.data.model.ChargeLimit
 import dev.davwheat.kamereonbrowser.data.model.ChargeLimitOptions
 import dev.davwheat.kamereonbrowser.data.model.CommandProgress
@@ -88,8 +87,7 @@ internal fun ChargeLimitGroup(
                 is Loadable.Failed -> {
                     limit.stale?.let { ReportedLimit(it, canSetLimit, options, progress, busy, onSetLimit, onDismissCommand) }
                     ProblemNote(
-                        label = stringResource(Res.string.charge_update_failed),
-                        message = stringResource(Res.string.charge_limit_failed),
+                        label = stringResource(Res.string.charge_limit_failed),
                         error = limit.error,
                         onRetry = onRetry,
                     )

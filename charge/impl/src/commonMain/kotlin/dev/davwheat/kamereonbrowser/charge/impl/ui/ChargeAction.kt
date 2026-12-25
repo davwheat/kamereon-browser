@@ -14,7 +14,6 @@ import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_start
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_start_unavailable
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_stop
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_stop_unavailable
-import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_stop_caption
 import dev.davwheat.kamereonbrowser.data.model.BatteryStatus
 import dev.davwheat.kamereonbrowser.data.model.CommandKind
 import dev.davwheat.kamereonbrowser.ui.component.ActionButton
@@ -53,7 +52,6 @@ internal fun ChargeAction(
                     busy = busy,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Caption(stringResource(Res.string.charge_stop_caption))
             }
             status.isCableConnected && !state.canStart -> Caption(stringResource(Res.string.charge_start_unavailable))
             status.isCableConnected -> ActionButton(

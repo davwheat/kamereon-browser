@@ -51,7 +51,6 @@ import dev.davwheat.kamereonbrowser.shared.resources.pin_label
 import dev.davwheat.kamereonbrowser.shared.resources.pin_send
 import dev.davwheat.kamereonbrowser.shared.resources.pin_stopped_body
 import dev.davwheat.kamereonbrowser.shared.resources.pin_stopped_title
-import dev.davwheat.kamereonbrowser.shared.resources.pin_stopped_warning
 import dev.davwheat.kamereonbrowser.shared.resources.pin_try_again
 import dev.davwheat.kamereonbrowser.shared.resources.pin_title
 import dev.davwheat.kamereonbrowser.shared.resources.pin_wrong
@@ -126,15 +125,10 @@ internal fun PinSheetContent(
         verticalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         if (request.stopped) {
-            Text(text = stringResource(Res.string.pin_stopped_title, request.brand.maker), style = MaterialTheme.typography.titleLarge)
+            Text(text = stringResource(Res.string.pin_stopped_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                text = stringResource(Res.string.pin_stopped_body),
+                text = stringResource(Res.string.pin_stopped_body, request.brand.maker),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(Res.string.pin_stopped_warning),
-                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
@@ -158,7 +152,7 @@ internal fun PinSheetContent(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = stringResource(Res.string.pin_explanation),
+                text = stringResource(Res.string.pin_explanation, request.brand.maker),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -27,7 +27,6 @@ import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_failed_
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_loading
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_typical
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_unknown_date
-import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_unsupported_body
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_history_unsupported_title
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_session_energy_unit
 import dev.davwheat.kamereonbrowser.charge.impl.resources.charge_session_levels
@@ -77,7 +76,6 @@ internal fun LazyListScope.chargeHistory(
         is Loadable.Unsupported -> item(key = "history-unsupported") {
             UnsupportedTile(
                 title = stringResource(Res.string.charge_history_unsupported_title),
-                body = stringResource(Res.string.charge_history_unsupported_body),
                 onCheckAgain = onCheckAgain,
                 modifier = itemModifier,
             )

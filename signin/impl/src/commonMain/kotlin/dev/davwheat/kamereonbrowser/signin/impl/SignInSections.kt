@@ -59,7 +59,6 @@ import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_no_account
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_wrong_code
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_demo_action
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_demo_failed
-import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_demo_intro
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_email
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_failed
 import dev.davwheat.kamereonbrowser.signin.impl.resources.signin_hide_password
@@ -313,7 +312,7 @@ private fun ErrorNote(error: SignInError, brand: Brand?) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 when (error) {
                     SignInError.WrongCredentials -> Text(
-                        text = stringResource(Res.string.signin_wrong_credentials, brand?.account.orEmpty()),
+                        text = stringResource(Res.string.signin_wrong_credentials),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     SignInError.AccountLocked -> Text(
@@ -393,23 +392,13 @@ internal fun DemoSection(
     onStartDemo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-    ) {
-        Text(
-            text = stringResource(Res.string.signin_demo_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        ActionButton(
-            text = stringResource(Res.string.signin_demo_action),
-            onClick = onStartDemo,
-            icon = painterResource(UiRes.drawable.sym_science),
-            style = ActionStyle.Tonal,
-            enabled = enabled,
-            busy = busy,
-            modifier = Modifier.align(Alignment.Start),
-        )
-    }
+    ActionButton(
+        text = stringResource(Res.string.signin_demo_action),
+        onClick = onStartDemo,
+        icon = painterResource(UiRes.drawable.sym_science),
+        style = ActionStyle.Tonal,
+        enabled = enabled,
+        busy = busy,
+        modifier = modifier,
+    )
 }
