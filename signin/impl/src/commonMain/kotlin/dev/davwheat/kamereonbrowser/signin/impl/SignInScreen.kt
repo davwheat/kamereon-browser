@@ -16,10 +16,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
@@ -242,9 +245,18 @@ private fun MakerPicker(
         ) {
             // With an odd number of makers, the last tile takes the whole row instead of leaving a gap beside it.
             makers.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                ) {
                     row.forEach { brand ->
-                        MakerTile(brand, brand in signedIn, enabled, { onChoose(brand) }, Modifier.weight(1f))
+                        MakerTile(
+                            brand = brand,
+                            signedIn = brand in signedIn,
+                            enabled = enabled,
+                            onClick = { onChoose(brand) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
                     }
                 }
             }
@@ -272,7 +284,7 @@ private fun MakerTile(brand: Brand, signedIn: Boolean, enabled: Boolean, onClick
             },
     ) {
         Column(
-            modifier = Modifier.padding(Space.lg),
+            modifier = Modifier.fillMaxSize().padding(Space.lg),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             ShrinkToFit {
@@ -284,6 +296,7 @@ private fun MakerTile(brand: Brand, signedIn: Boolean, enabled: Boolean, onClick
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = Space.md),
+                horizontalArrangement = Arrangement.spacedBy(Space.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

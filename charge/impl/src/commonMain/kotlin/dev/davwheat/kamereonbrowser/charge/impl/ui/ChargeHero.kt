@@ -16,7 +16,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -83,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 private val BadgeSize = 64.dp
 private val TrackThickness = 8.dp
 private val TrackHeight = 20.dp
-private const val LOW_TRACK_ALPHA = 0.2f
+private const val TRACK_ALPHA = 0.22f
 
 internal enum class ChargePhase {
     Charging,
@@ -235,25 +234,36 @@ private fun LevelNumeral(level: Int?) {
 @Composable
 private fun PhaseBadge(phase: ChargePhase, low: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val (polygon: RoundedPolygon, color: Color, icon: DrawableResource) = when (phase) {
-        ChargePhase.Charging -> Triple(StateShapes.Charging, scheme.tertiary, UiRes.drawable.sym_bolt_fill1)
-        ChargePhase.Unplugged -> Triple(StateShapes.Resting, scheme.primary, UiRes.drawable.sym_battery_full)
-        ChargePhase.Problem -> Triple(StateShapes.Failed, scheme.error, UiRes.drawable.sym_error)
+    val (polygon: RoundedPolygon, color: Color, contentColor: Color, icon: DrawableResource) = when (phase) {
+        ChargePhase.Charging ->
+            BadgeStyle(StateShapes.Charging, scheme.onTertiaryContainer, scheme.tertiaryContainer, UiRes.drawable.sym_bolt_fill1)
+        ChargePhase.Unplugged ->
+            BadgeStyle(StateShapes.Resting, scheme.onPrimaryContainer, scheme.primaryContainer, UiRes.drawable.sym_battery_full)
+        ChargePhase.Problem ->
+            BadgeStyle(StateShapes.Failed, scheme.error, scheme.onError, UiRes.drawable.sym_error)
         ChargePhase.Discharging, ChargePhase.GridWaiting ->
-            Triple(StateShapes.PluggedIn, scheme.primary, UiRes.drawable.sym_swap_horiz)
-        else -> Triple(StateShapes.PluggedIn, scheme.primary, UiRes.drawable.sym_electrical_services)
+            BadgeStyle(StateShapes.PluggedIn, scheme.onPrimaryContainer, scheme.primaryContainer, UiRes.drawable.sym_swap_horiz)
+        else ->
+            BadgeStyle(StateShapes.PluggedIn, scheme.onPrimaryContainer, scheme.primaryContainer, UiRes.drawable.sym_electrical_services)
     }
     val amber = low && phase != ChargePhase.Problem
     ShapeBadge(
         polygon = polygon,
         color = if (amber) OnLowBatteryAmber else color,
-        contentColor = if (amber) LowBatteryAmber else contentColorFor(color),
+        contentColor = if (amber) LowBatteryAmber else contentColor,
         spinning = phase == ChargePhase.Charging,
         modifier = Modifier.size(BadgeSize),
     ) {
         Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(28.dp))
     }
 }
+
+private data class BadgeStyle(
+    val polygon: RoundedPolygon,
+    val color: Color,
+    val contentColor: Color,
+    val icon: DrawableResource,
+)
 
 @Composable
 private fun LevelTrack(level: Int?, charging: Boolean, low: Boolean) {
@@ -262,20 +272,17 @@ private fun LevelTrack(level: Int?, charging: Boolean, low: Boolean) {
     val strokeWidth = with(LocalDensity.current) { TrackThickness.toPx() }
     val stroke = remember(strokeWidth) { Stroke(width = strokeWidth, cap = StrokeCap.Round) }
     val fraction = (level ?: 0) / 100f
+    val activeColor = when {
+        low -> OnLowBatteryAmber
+        charging -> scheme.onTertiaryContainer
+        else -> scheme.onPrimaryContainer
+    }
 
     LinearWavyProgressIndicator(
         progress = { fraction },
         modifier = Modifier.fillMaxWidth().height(TrackHeight),
-        color = when {
-            low -> OnLowBatteryAmber
-            charging -> scheme.tertiary
-            else -> scheme.primary
-        },
-        trackColor = when {
-            low -> OnLowBatteryAmber.copy(alpha = LOW_TRACK_ALPHA)
-            charging -> scheme.surfaceContainerHighest
-            else -> scheme.surfaceContainerHigh
-        },
+        color = activeColor,
+        trackColor = activeColor.copy(alpha = TRACK_ALPHA),
         stroke = stroke,
         trackStroke = stroke,
         amplitude = { if (waving) 1f else 0f },
