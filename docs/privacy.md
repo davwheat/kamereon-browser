@@ -33,7 +33,7 @@ If device backups are enabled, Apple or Google may include the app's stored data
 Sign out of an account in the app to remove its local data. On iOS, sign out before uninstalling — the Keychain can retain
 sign-in tokens after an app is deleted.
 
-To delete data held by your car manufacturer, contact them directly.
+To delete your account or data held by your car manufacturer, see [Account deletion](./account-deletion.md).
 
 ## Changes and contact
 

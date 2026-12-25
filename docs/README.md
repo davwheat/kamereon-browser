@@ -8,6 +8,7 @@
 | [Release the app](./releasing.md) | Signing secrets and publishing a release |
 | [Architecture](./architecture.md) | Modules, sessions, commands, and adding a brand |
 | [Privacy policy](./privacy.md) | What the app sends and stores, and how to delete it |
+| [Account deletion](./account-deletion.md) | Removing local app data and deleting manufacturer accounts |
 | [Design system](./design-system.md) | Colour, type, shape, motion, haptics, and copy rules |
 
 ## APIs

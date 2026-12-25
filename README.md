@@ -31,7 +31,7 @@ Available features depend on the car and its active services. Use the built-in d
 ## Privacy
 
 The app connects directly to the manufacturers' servers and has no backend of its own. Session tokens are stored encrypted
-on-device; passwords and PINs are never stored. See the [privacy policy](./docs/privacy.md).
+on-device; passwords and PINs are never stored. See the [privacy policy](./docs/privacy.md) and [account deletion](./docs/account-deletion.md).
 
 ## Build
 
