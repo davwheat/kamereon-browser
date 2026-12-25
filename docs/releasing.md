@@ -1,77 +1,74 @@
 # Release the app
 
-When you publish a GitHub release, the **Release** workflow builds the app and attaches the following files to the release:
+Publishing a GitHub release triggers the **Release** workflow, which builds and attaches:
 
 | File | Use |
 |---|---|
-| `kamereon-browser-VERSION.aab` | Upload to Google Play |
-| `kamereon-browser-VERSION.apk` | Install directly on an Android device |
-| `kamereon-browser-VERSION.ipa` | Upload to App Store Connect |
+| `kamereon-browser-VERSION.aab` | Google Play upload |
+| `kamereon-browser-VERSION.apk` | Direct Android install |
+| `kamereon-browser-VERSION.ipa` | App Store Connect upload |
 
-The version comes from the release tag, and the build number is the workflow's run number. The workflow attaches the files only
-if both the Android and the iOS builds succeed.
+The version comes from the release tag; the build number is the workflow run number. Files are only attached if both
+Android and iOS builds succeed.
 
-## Set up signing
+## Signing setup (one-time)
 
-Do this once. The workflow reads the following repository secrets:
+Add these secrets under **Settings > Secrets and variables > Actions**:
 
-| Secret | Content |
+| Secret | Value |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | The Android upload keystore, in Base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | The password of the keystore and its key |
-| `APPLE_CERTIFICATE_BASE64` | The Apple Distribution certificate and its private key, as a `.p12` file in Base64 |
-| `APPLE_CERTIFICATE_PASSWORD` | The password of the `.p12` file |
-| `APPLE_PROFILE_BASE64` | The App Store provisioning profile, in Base64 |
-
-To add a secret, open the repository on GitHub, and then go to **Settings > Secrets and variables > Actions**.
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded Android upload keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Password for the keystore and key |
+| `APPLE_CERTIFICATE_BASE64` | Base64-encoded Apple Distribution `.p12` (certificate + private key) |
+| `APPLE_CERTIFICATE_PASSWORD` | Password for the `.p12` file |
+| `APPLE_PROFILE_BASE64` | Base64-encoded App Store provisioning profile |
 
 ### Android
 
-1. Create an upload key. The alias must be `upload`:
+1. Create an upload key with alias `upload`:
 
    ```sh
    keytool -genkeypair -storetype PKCS12 -keystore upload.keystore -alias upload \
      -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-2. Copy the keystore in Base64, and save it as `ANDROID_KEYSTORE_BASE64`:
+2. Base64-encode the keystore and save it as `ANDROID_KEYSTORE_BASE64`:
 
    ```sh
    base64 -i upload.keystore | pbcopy
    ```
 
 3. Save the password as `ANDROID_KEYSTORE_PASSWORD`.
-4. Back up the keystore and its password outside the repository.
-5. In the Play Console, create the app and use Play App Signing.
+4. Back up the keystore and password outside the repo.
+5. Create the app in Play Console with Play App Signing enabled.
 
-Google Play signs the app that it delivers with a different key. A device that has the APK from a GitHub release can't update to
-the Google Play version without uninstalling the app first.
+Google Play re-signs APKs with a different key, so a sideloaded GitHub release APK can't be updated in place from Play
+Store without uninstalling first.
 
 ### iOS
 
-1. In your Apple developer account, register the bundle ID `dev.davwheat.kamereonbrowser`.
-2. In Xcode, go to **Settings > Accounts**, open your team's certificates, and create an **Apple Distribution** certificate.
-3. In Keychain Access, export the certificate with its private key as a `.p12` file, and set a password.
-4. In your Apple developer account, create an **App Store Connect** distribution profile for the bundle ID and the certificate,
-   and then download it.
-5. Save both files in Base64, and the password, as the three `APPLE_` secrets:
+1. Register bundle ID `dev.davwheat.kamereonbrowser` in your Apple developer account.
+2. Create an **Apple Distribution** certificate in Xcode (**Settings > Accounts**).
+3. Export the certificate and private key from Keychain Access as a password-protected `.p12`.
+4. Create and download an **App Store Connect** provisioning profile for that bundle ID and certificate.
+5. Base64-encode both files and store them with the password as the three `APPLE_` secrets:
 
    ```sh
    base64 -i certificate.p12 | pbcopy
    base64 -i profile.mobileprovision | pbcopy
    ```
 
-6. In App Store Connect, create the app.
+6. Create the app in App Store Connect.
 
-The certificate and the profile expire after a year. When you renew them, update the secrets.
+Certificates and profiles expire after a year — update the secrets when you renew them.
 
-## Publish a release
+## Publishing a release
 
-1. On GitHub, draft a release with a tag such as `v1.2.3`. The tag must have three numbers and start with `v`.
+1. Draft a GitHub release tagged `v1.2.3` (must be three numbers prefixed with `v`).
 2. Publish the release.
-3. When the **Release** workflow finishes, download the files from the release.
-4. Upload the AAB in the Play Console.
-5. Upload the IPA with Apple's Transporter app.
+3. Download the attached artifacts once the **Release** workflow finishes.
+4. Upload the AAB to Play Console.
+5. Upload the IPA via Apple's Transporter app.
 
-If the workflow fails because of a missing or expired secret, fix the secret and rerun the failed jobs. If you need another
-build of a version that a store already has, publish a release with a higher version.
+If a secret is missing or expired, update it and rerun the failed jobs. To ship a new build of a version already in a
+store, bump the tag.

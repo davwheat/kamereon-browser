@@ -1,13 +1,13 @@
 # Nissan endpoints
 
-Every request uses the headers in [Nissan sign-in](./nissan-auth.md#headers-on-data-calls).
+All requests use the headers from [Nissan sign-in](./nissan-auth.md#headers-on-data-calls).
 
-In tables with a **Verified** column, the column applies to that row. Other statements in this page are
-[verified](./README.md#verified-and-unverified-statements) unless marked otherwise.
+Unless a table has its own **Verified** column, everything here is [verified](./README.md#verified-and-unverified) unless
+marked otherwise.
 
-The paths use the following abbreviations:
+Base URL shorthand:
 
-| Abbreviation | Base URL |
+| Prefix | Base URL |
 |---|---|
 | `BFF` | `https://nci-bff-web-prod.apps.eu2.kamereon.io/bff-web` |
 | `CAR` | `https://alliance-platform-caradapter-prod.apps.eu2.kamereon.io/car-adapter` |
@@ -16,12 +16,11 @@ The paths use the following abbreviations:
 
 ## Response format
 
-- Data responses are JSON:API: `{"data":{"type":"…","id":"VIN","attributes":{…}}}`. The fields in this page are the content of
-  `attributes`, unless stated otherwise.
-- Errors have the form
-  `{"errors":[{"status":"Forbidden","code":"403","title":"security.access","detail":"…"}]}`.
-- Any field can be missing, and one car can return different fields at different times.
-- `lastUpdateTime` is ISO 8601 in UTC, with or without milliseconds. It might also omit the seconds (unverified).
+- Data responses are JSON:API: `{"data":{"type":"…","id":"VIN","attributes":{…}}}`. Field lists below refer to
+  `attributes` unless noted.
+- Errors look like `{"errors":[{"status":"Forbidden","code":"403","title":"security.access","detail":"…"}]}`.
+- Any field may be absent, and responses can vary between calls for the same car.
+- `lastUpdateTime` is UTC ISO 8601, with or without milliseconds (possibly without seconds — unverified).
 
 ## Summary
 
@@ -29,28 +28,28 @@ The paths use the following abbreviations:
 |---|---|---|
 | User ID | `GET USER/v1/users/current` | Yes |
 | Vehicles | `GET BFF/v1/users/{userId}/vehicle` | Yes |
-| Vehicles, alternative | `GET BFF/v5/users/{userId}/cars` | Yes |
+| Vehicles, alt | `GET BFF/v5/users/{userId}/cars` | Yes |
 | Battery | `GET BFF/v3/cars/{vin}/battery-status?canGen=CAN_GENERATION` | Yes |
-| Battery, older cars | `GET CAR/v1/cars/{vin}/battery-status` | No. Answers `500` on `HTB`. |
+| Battery, older cars | `GET CAR/v1/cars/{vin}/battery-status` | No (`500` on `HTB`) |
 | Mileage | `GET CAR/v2/cars/{vin}/cockpit` | Yes |
 | Location | `GET CAR/v1/cars/{vin}/location` | Yes |
 | Climate status | `GET CAR/v1/cars/{vin}/hvac-status` | Yes |
 | Charge history | `GET BFF/v1/cars/{vin}/charges?start=YYYYMMDD&end=YYYYMMDD` | Yes |
-| Charge history, alternative | `GET CAR/v1/cars/{vin}/charges?start=YYYY-MM-DD&end=YYYY-MM-DD` | Yes |
+| Charge history, alt | `GET CAR/v1/cars/{vin}/charges?start=YYYY-MM-DD&end=YYYY-MM-DD` | Yes |
 | Charge summaries | `GET BFF/v1/cars/{vin}/charge-history?type=month&start=YYYYMM&end=YYYYMM` | No |
 | Charge limit | `GET BFF/v1/cars/{vin}/minimum-charge-limit` | Yes |
 | Charge schedule | `GET CAR/v1/cars/{vin}/charging-settings` | No |
 | EV settings | `GET CAR/v1/cars/{vin}/ev/settings` | No |
-| Trip history | `GET CAR/v1/cars/{vin}/trip-history?start=YYYY-MM-DD&end=YYYY-MM-DD&type=TYPE` | No. Answers `403` on `HTB`. |
+| Trip history | `GET CAR/v1/cars/{vin}/trip-history?start=YYYY-MM-DD&end=YYYY-MM-DD&type=TYPE` | No (`403` on `HTB`) |
 | Lock status | `GET CAR/v1/cars/{vin}/lock-status` | No |
 | Action status | `GET POLL/v1/cars/{vin}/actions/status?actionId=ACTION_ID` | No |
-| Action status, alternative | `GET CAR/v1/cars/{vin}/actions/status?actionId=ACTION_ID` | No |
+| Action status, alt | `GET CAR/v1/cars/{vin}/actions/status?actionId=ACTION_ID` | No |
 
 ## Vehicle list
 
 `GET BFF/v1/users/{userId}/vehicle`
 
-`data` is an array of vehicles, not a JSON:API resource. The following example shows the most useful fields:
+`data` is an array of vehicles rather than a JSON:API resource:
 
 ```json
 {
@@ -67,66 +66,64 @@ The paths use the following abbreviations:
 }
 ```
 
-`nickname`, `modelYear`, `registrationNumber`, `color`, and `pictureURL` are unverified. For the meaning of the platform fields
-and service IDs, see [Nissan vehicles](./nissan-vehicles.md).
+`nickname`, `modelYear`, `registrationNumber`, `color`, and `pictureURL` are unverified. See
+[Nissan vehicles](./nissan-vehicles.md) for platform fields and service IDs.
 
 ## Battery
 
 `GET BFF/v3/cars/{vin}/battery-status?canGen=CAN_GENERATION`
 
-Replace `CAN_GENERATION` with the car's `canGeneration`, URL-encoded. `C1A_HS EVO` contains a space.
+URL-encode `CAN_GENERATION` (`C1A_HS EVO` has a space).
 
 | Field | Meaning |
 |---|---|
-| `lastUpdateTime` | The time of the reading |
-| `batteryLevel` | State of charge, % |
-| `batteryAutonomy` | Range, km |
-| `rangeHvacOff`, `rangeHvacOn` | Range without and with climate control, km |
+| `lastUpdateTime` | Reading timestamp |
+| `batteryLevel` | State of charge (%) |
+| `batteryAutonomy` | Range (km) |
+| `rangeHvacOff`, `rangeHvacOn` | Range with climate off / on (km) |
 | `batteryTemperature` | °C |
 | `plugStatus` | `0` unplugged, `1` plugged in, `-1` error |
-| `chargingStatus` | A decimal number. See the following table. |
-| `chargingRemainingTime` | Minutes to the end of the charge |
-| `chargePower` | A level, not kW: `1` slow, `2` standard, `3` fast (meanings unverified) |
-| `batteryCapacity`, `batteryAvailableEnergy` | Probably kWh (units unverified) |
-| `batteryBarLevel` | Bars on the dashboard gauge |
+| `chargingStatus` | Decimal status (table below) |
+| `chargingRemainingTime` | Minutes remaining |
+| `chargePower` | Level, not kW: `1` slow, `2` standard, `3` fast (unverified) |
+| `batteryCapacity`, `batteryAvailableEnergy` | Likely kWh (units unverified) |
+| `batteryBarLevel` | Dashboard gauge bars |
 
-For the fields that each model returns, see [Battery fields](./nissan-vehicles.md#battery-fields).
+See [Battery fields](./nissan-vehicles.md#battery-fields) for which models return which fields.
 
 | `chargingStatus` | Meaning | Verified |
 |---|---|---|
 | `0` | Not charging | Yes |
-| `0.1` | Waiting for a scheduled charge | No |
+| `0.1` | Waiting for schedule | No |
 | `0.2` | Charge ended | No |
-| `0.3` | Plugged in, but not drawing power | Yes |
+| `0.3` | Plugged in, waiting for power | Yes |
 | `0.4` | Charging flap open | No |
 | `1` | Charging | Yes |
 | `-1` | Error | No |
 | `-1.1` | Unavailable | No |
 
-When `plugStatus` is missing, treat a `chargingStatus` of more than `0` as plugged in.
+If `plugStatus` is omitted, treat `chargingStatus > 0` as plugged in.
 
 ### Older battery endpoint
 
-`CAR/v1/cars/{vin}/battery-status` uses different names: `chargeStatus` instead of `chargingStatus`, and
-`timeRequiredToFullSlow`, `timeRequiredToFullNormal`, and `timeRequiredToFullFast` instead of `chargingRemainingTime`
-(unverified).
+`CAR/v1/cars/{vin}/battery-status` renames `chargingStatus` to `chargeStatus` and replaces `chargingRemainingTime` with
+`timeRequiredToFullSlow`, `timeRequiredToFullNormal`, and `timeRequiredToFullFast` (unverified).
 
 ### Charging power
 
-No endpoint returns the charging power in kW. To estimate it, use the following formula:
+No endpoint reports power in kW. Estimate it as:
 
 ```
 power_kW = capacity_kWh × (limit_% − level_%) / 100 / (remaining_minutes / 60)
 ```
 
-The estimate depends on the charge limit. If the car doesn't report its limit, ask the owner for it: assuming 100% for a car
-that stops at 80% makes the result too high.
+If the car doesn't report its charge limit, ask the user — assuming 100% when a car stops at 80% overestimates power.
 
 ## Mileage
 
 `GET CAR/v2/cars/{vin}/cockpit`
 
-`totalMileage` is the odometer reading in km. Some cars also return fuel, oil, and service fields, which don't apply to an EV.
+`totalMileage` is the odometer in km. Some cars also include unused fuel, oil, and service fields.
 
 ## Location
 
@@ -136,9 +133,9 @@ that stops at 80% makes the result too high.
 { "gpsLatitude": 0.0, "gpsLongitude": 0.0, "gpsDirection": 0.0, "lastUpdateTime": "…" }
 ```
 
-- `404` with the detail "There is no data for this vin" means that the car hasn't sent a position.
-- `403` means that the car has no car finder service.
-- A position can take much longer than a few minutes to arrive after a refresh command.
+- `404` ("There is no data for this vin") means the car hasn't reported a location yet.
+- `403` means car finder isn't enabled.
+- Fresh locations after a refresh command can take well over a few minutes to arrive.
 
 ## Climate status
 
@@ -148,7 +145,7 @@ that stops at 80% makes the result too high.
 |---|---|
 | `hvacStatus` | `on`, `off`, or `unknown` |
 | `internalTemperature`, `targetTemperature` | °C |
-| `lastUpdateTime` | The time of the reading |
+| `lastUpdateTime` | Reading timestamp |
 
 Some models also return defrost, seat, and steering wheel fields.
 
@@ -165,11 +162,11 @@ Some models also return defrost, seat, and steering wheel fields.
 }] }
 ```
 
-- A wide range, such as `20000101` to `20401231`, returns the full history.
-- `404` with the detail "No charge history" means that the list is empty.
-- `chargeDuration` appears to be in minutes, and `chargeEnergyRecovered` in kWh (unverified).
+- A wide range like `20000101`–`20401231` returns the full history.
+- `404` ("No charge history") means the list is empty.
+- `chargeDuration` appears to be minutes and `chargeEnergyRecovered` kWh (unverified).
 
-`GET BFF/v1/cars/{vin}/charge-history` returns totals per `month` or `day` in `chargeSummaries` (unverified).
+`GET BFF/v1/cars/{vin}/charge-history` returns `month` or `day` totals in `chargeSummaries` (unverified).
 
 ## Charge limit
 
@@ -179,9 +176,9 @@ Some models also return defrost, seat, and steering wheel fields.
 { "stopChargingTarget": 80, "notificationTarget": 20 }
 ```
 
-`stopChargingTarget` appears to be the state of charge at which charging stops (unverified).
+`stopChargingTarget` appears to be the stop SoC percentage (unverified).
 
-To set the limit, send the following body to `POST BFF/v1/cars/{vin}/actions/minimum-charge` (unverified). `target` is a string:
+Set it with `POST BFF/v1/cars/{vin}/actions/minimum-charge` (unverified; `target` is a string):
 
 ```json
 {"data":{"type":"MinimumCharge","attributes":{"target":"80"}}}
@@ -189,31 +186,28 @@ To set the limit, send the following body to `POST BFF/v1/cars/{vin}/actions/min
 
 ## Schedules
 
-Everything in this section is unverified, and the app doesn't use it.
+Unverified and unused by the app.
 
-`GET CAR/v1/cars/{vin}/charging-settings` returns a `mode` and a list of `schedules`. Each schedule has an `id`, an `activated`
-flag, and a `startTime` and `duration` for each weekday. To update the schedules, send `POST CAR/v2/cars/{vin}/actions/charge-schedule`
-with the type `ChargeSchedule`.
-
-`GET CAR/v1/cars/{vin}/ev/settings` returns charge and climate programs as a flat object. To update them, send the same object,
-without a `data` wrapper, to `POST CAR/v1/cars/{vin}/actions/ev/settings`.
+- `GET CAR/v1/cars/{vin}/charging-settings` returns `mode` and `schedules` (`id`, `activated`, weekday `startTime` and
+  `duration`). Update via `POST CAR/v2/cars/{vin}/actions/charge-schedule` (type `ChargeSchedule`).
+- `GET CAR/v1/cars/{vin}/ev/settings` returns charge and climate programs as a flat object. Update by posting the same
+  flat object (no `data` wrapper) to `POST CAR/v1/cars/{vin}/actions/ev/settings`.
 
 ## Trip history
 
 `GET CAR/v1/cars/{vin}/trip-history?start=YYYY-MM-DD&end=YYYY-MM-DD&type=TYPE`
 
-`type` is `0` for daily and `1` for monthly entries. Each entry in `summaries` has `tripsNumber`, `distance` (km), `duration`
-(minutes), `consumedElectricity` and `savedElectricity` (kWh), and `firstTripStart` (unverified).
+`type`: `0` for daily, `1` for monthly. Each entry in `summaries` has `tripsNumber`, `distance` (km), `duration` (min),
+`consumedElectricity` / `savedElectricity` (kWh), and `firstTripStart` (unverified).
 
-A car without the matching service, such as `235`, answers `403`.
+Cars without the matching service (e.g. `235`) return `403`.
 
 ## Commands
 
-A command is a `POST` request with `Content-Type: application/vnd.api+json` and a JSON:API body. The `data.id` field of the
-response is the action ID. An accepted command isn't a completed one: check the [action status](#action-status), or read the
-car's state again.
+Commands are `POST` requests with `Content-Type: application/vnd.api+json` and a JSON:API body. `data.id` in the response
+is the action ID. Accepting a command doesn't mean it succeeded — check [action status](#action-status) or re-read state.
 
-| Command | Path on `CAR/v1/cars/{vin}/actions` | `data` in the body | Verified |
+| Command | Path under `CAR/v1/cars/{vin}/actions` | `data` payload | Verified |
 |---|---|---|---|
 | Refresh battery | `refresh-battery-status` | `{"type":"RefreshBatteryStatus"}` | No |
 | Refresh location | `refresh-location` | `{"type":"RefreshLocation"}` | Yes |
@@ -224,26 +218,26 @@ car's state again.
 | Stop charge | `charging-start` | `{"type":"ChargingStart","attributes":{"action":"stop"}}` | No |
 | Horn and lights | `horn-lights` | `{"type":"HornLights","attributes":{"action":"start","duration":5,"target":"horn_lights"}}` | No |
 
-The following notes are unverified:
+Unverified notes:
 
-- **Climate:** the official app allows 16 to 30 °C, with a minimum of 18 °C on `ZE2` and a maximum of 26 °C on `ZE1`. To
-  schedule a start, add `startDateTime`. On `ZE2`, the official app also sends seat, steering wheel, and defrost attributes.
-- **Stop charge:** a car might need service `303`.
+- **Climate:** 16–30 °C overall, 18 °C min on `ZE2`, 26 °C max on `ZE1`. Add `startDateTime` to schedule. `ZE2` also
+  supports seat, steering wheel, and defrost attributes.
+- **Stop charge:** may require service `303`.
 - **Horn and lights:** `target` is `horn`, `lights`, or `horn_lights`.
-- **Lock, unlock, and engine start:** these commands need a Secure Remote Password exchange, which the app doesn't implement.
+- **Lock, unlock, engine start:** require SRP exchange (not implemented).
 
 ## Action status
 
 `GET POLL/v1/cars/{vin}/actions/status?actionId=ACTION_ID`
 
-The status values are unverified. Compare them without regard to case.
+Status values are unverified; compare case-insensitively:
 
 | Status | Meaning |
 |---|---|
 | `PRISTINE`, `PENDING`, `CREATED` | In progress |
 | `COMPLETED` | Success |
-| `SYNCHRONIZED` | Success for schedules, and for charge start on some cars |
-| `CANCELLED` | Failure |
-| `TIMEOUT` | The car didn't answer in time |
+| `SYNCHRONIZED` | Success (schedules, and charge start on some cars) |
+| `CANCELLED` | Failed |
+| `TIMEOUT` | Timed out |
 
-The app tries `CAR` when the `POLL` host doesn't answer. If neither answers, it reads the car's state again.
+The app falls back to `CAR` if `POLL` doesn't respond, and re-reads vehicle state if neither answers.

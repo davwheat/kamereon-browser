@@ -1,42 +1,39 @@
 # Hyundai (Bluelink Europe)
 
-Hyundai's European connected-car service, Bluelink, has its own sign-in and its own vehicle API. It isn't part of Kamereon.
+Hyundai's European Bluelink service uses its own auth flow and vehicle API (separate from Kamereon).
 
-Statements in this page are [unverified](./README.md#verified-and-unverified-statements). They come from the following
-open-source clients:
+Everything here is [unverified](./README.md#verified-and-unverified), compiled from:
 
 - [hyundai_kia_connect_api](https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api) (HKC)
 - [evcc](https://github.com/evcc-io/evcc)
-- [bluelinky](https://github.com/Hacksore/bluelinky), where it differs from the other two
+- [bluelinky](https://github.com/Hacksore/bluelinky) (where it differs)
 
 ## Hosts
 
 | Name | URL | Use |
 |---|---|---|
-| Identity | `https://idpconnect-eu.hyundai.com` | The sign-in pages and the password key |
-| CCI | `https://cci-api-eu.hyundai.com` | Tokens: the code exchange, the exchange for a vehicle API token, and refresh |
-| Vehicle API | `https://prd.eu-ccapi.hyundai.com:8080` | Vehicles, status, location, commands, the PIN, and command records |
+| Identity | `https://idpconnect-eu.hyundai.com` | Sign-in pages and password encryption key |
+| CCI | `https://cci-api-eu.hyundai.com` | Code exchange, vehicle API token exchange, refresh |
+| Vehicle API | `https://prd.eu-ccapi.hyundai.com:8080` | Vehicles, status, location, commands, PIN, records |
 
 ## Constants
 
-Hyundai changes some of these values with releases of its OneApp. The app keeps all of them in one file,
-`providers/hyundai/src/commonMain/kotlin/dev/davwheat/kamereonbrowser/providers/hyundai/HyundaiConstants.kt`, with the source of
-each value next to it.
+Values Hyundai rotates with OneApp releases live in
+`providers/hyundai/src/commonMain/kotlin/dev/davwheat/kamereonbrowser/providers/hyundai/HyundaiConstants.kt`:
 
-| Constant | Value or form | Source |
+| Constant | Value / form | Source |
 |---|---|---|
 | OneApp client ID | `4f4953b5-02e1-4dbc-8599-87e983ee1be5` | HKC `ONEAPP_CLIENT_ID`, evcc `cci.go` |
 | Redirect URI | `https://oneapp.hyundai.com/redirect` | HKC `ONEAPP_REDIRECT_URI` |
-| Package ID, sent as `client-id` | `com.hyundai.oneapp.eu` | HKC `CCI_PACKAGE_ID` |
+| Package ID (`client-id`) | `com.hyundai.oneapp.eu` | HKC `CCI_PACKAGE_ID` |
 | App identity headers | `HyundaiEU`, `1.4.0`, `android`, `14`, `SM-S918B`, `FCM` | HKC `cci_fingerprint.py` |
-| Fingerprint key pieces | Three strings from the Android OneApp 1.4.0 build | HKC `cci_fingerprint.py` `_FINGERPRINT_KEYS["Hyundai"]` |
+| Fingerprint key pieces | Three strings from Android OneApp 1.4.0 | HKC `cci_fingerprint.py` `_FINGERPRINT_KEYS["Hyundai"]` |
 | CCSP service ID | `6d477c38-3ca4-4cf3-9557-2a1929a94654` | HKC `CCSP_SERVICE_ID`, evcc `bluelink.go` |
 | CCSP application ID | `014d2225-8495-4735-812d-2616334fd15d` | HKC `APP_ID`, evcc `bluelink.go` |
-| Stamp key (CFB) | A 50-byte Base64 value | HKC `CFB`, evcc `Cfb` |
-| User agents | `okhttp/4.12.0` on CCI, `okhttp/3.12.0` on the vehicle API, and a Chrome WebView agent ending in `_CCS_APP_AOS` on the identity pages | HKC |
+| Stamp key (CFB) | 50-byte Base64 value | HKC `CFB`, evcc `Cfb` |
+| User agents | `okhttp/4.12.0` (CCI), `okhttp/3.12.0` (vehicle API), Chrome WebView ending `_CCS_APP_AOS` (identity) | HKC |
 
-HKC and evcc are MIT-licensed. The app ships their notices, with bluelinky's, in
-`app/ui/src/commonMain/composeResources/files/licenses/`.
+MIT notices for HKC, evcc, and bluelinky are bundled in `app/ui/src/commonMain/composeResources/files/licenses/`.
 
 ## Sign-in
 
@@ -47,10 +44,10 @@ GET https://idpconnect-eu.hyundai.com/auth/api/v2/user/oauth2/authorize?response
 GET https://idpconnect-eu.hyundai.com/auth/api/v1/accounts/certs
 ```
 
-Follow the redirects of the first request and keep its cookies for the next steps. A page that contains `abusing`, or a
-redirect to `/error?status=400`, means Hyundai's web firewall blocked the request.
+Follow redirects on the first request and keep cookies. A response containing `abusing` or redirecting to
+`/error?status=400` means Hyundai's WAF blocked the request.
 
-The second request returns the RSA public key in `retValue`: `kid`, the modulus `n`, and the exponent `e`, both Base64url.
+The second request returns the RSA public key in `retValue`: `kid`, modulus `n`, and exponent `e` (Base64url).
 
 ### 2. Password
 
@@ -61,18 +58,17 @@ Content-Type: application/x-www-form-urlencoded
 client_id=CLIENT_ID&encryptedPassword=true&password=ENCRYPTED_PASSWORD&redirect_uri=REDIRECT_URI&scope=&nonce=&state=ccsp&username=EMAIL&connector_session_key=&kid=KID&_csrf=
 ```
 
-Replace `ENCRYPTED_PASSWORD` with the password encrypted with RSA PKCS #1 v1.5 under the key from step 1, written as
-lowercase hexadecimal. Don't follow the redirect. Read its `Location` header:
+Encrypt the password with RSA PKCS #1 v1.5 using the key from step 1, formatted as lowercase hex. Do not follow the
+redirect — inspect `Location`:
 
 | `Location` contains | Meaning |
 |---|---|
-| `code=` | Success. Keep the authorisation code. |
-| `error` with an invalid-credentials message | Wrong email address or password |
-| `/web/v1/user/authorization` | The account has terms to accept in the Bluelink app first |
-| `authorize` | The sign-in page came back, which HKC treats as wrong credentials |
+| `code=` | Success (extract authorisation code) |
+| `error` (invalid credentials) | Wrong email or password |
+| `/web/v1/user/authorization` | New terms must be accepted in the Bluelink app |
+| `authorize` | Returned to sign-in page (treated as wrong credentials by HKC) |
 
-Some accounts accept only the first 20 characters of a longer password (HKC issue #1979). The app sends the password
-unchanged.
+Some accounts only check the first 20 characters of a password (HKC #1979). The app sends it as typed.
 
 ### 3. CCI tokens
 
@@ -80,16 +76,16 @@ unchanged.
 POST https://cci-api-eu.hyundai.com/auth/v1/token?code=CODE
 ```
 
-Every CCI request carries the app identity headers (`client-id`, `client-name`, `client-version`, `client-os-code`,
-`client-os-version`, `client-device-id`, `client-device-model`, and `client-notification-provider-type`), `locale`,
-`timezone`, `App-Request-Id`, `X-Brand` `Hyundai`, `X-Region` `eu`, and two signing headers:
+Every CCI request includes app identity headers (`client-id`, `client-name`, `client-version`, `client-os-code`,
+`client-os-version`, `client-device-id`, `client-device-model`, `client-notification-provider-type`), `locale`,
+`timezone`, `App-Request-Id`, `X-Brand: Hyundai`, `X-Region: eu`, and:
 
-- `X-Timestamp`: the time in milliseconds since the Unix epoch.
-- `X-Fingerprint`: HMAC-SHA256 in lowercase hexadecimal. The key is the app identity (package ID, client name, version, and
-  OS code) followed by the three key pieces. The message is the same identity, the OS version, the timestamp, and the
-  request body with all ASCII whitespace removed. HKC `cci_fingerprint.py` has the exact order.
+- `X-Timestamp`: Unix epoch time in milliseconds.
+- `X-Fingerprint`: lowercase hex HMAC-SHA256. Key = app identity (package ID, client name, version, OS code) + the three
+  key pieces. Message = same identity + OS version + timestamp + request body with ASCII whitespace stripped. See HKC
+  `cci_fingerprint.py` for exact order.
 
-The response holds seven tokens: `accessToken`, `refreshToken`, `exchangeableAccessToken`, `exchangeableRefreshToken`,
+Response contains seven tokens: `accessToken`, `refreshToken`, `exchangeableAccessToken`, `exchangeableRefreshToken`,
 `nonCcsToken`, `nonCcsRefreshToken`, and `idToken`.
 
 ### 4. Vehicle API token
@@ -102,8 +98,7 @@ exchangeable-token: EXCHANGEABLE_ACCESS_TOKEN
 non-ccs-token: NON_CCS_TOKEN
 ```
 
-The response's `accessToken` is the token for the vehicle API. Its `expiresTime` is a lifetime in seconds in HKC and a Unix
-time in evcc.
+`accessToken` is used for the vehicle API. `expiresTime` is treated as seconds in HKC and Unix time in evcc.
 
 ### Refresh
 
@@ -114,14 +109,13 @@ Content-Type: application/json
 {"accessToken": …, "refreshToken": …, …}
 ```
 
-The body holds all seven CCI tokens, and the fingerprint is computed over it. The answer can rotate any of them, and a
-`Set-Cookie` header named `t` can carry a new exchangeable token. Error `4111` means the refresh token has expired and the
-owner signs in again.
+Send all seven CCI tokens; compute `X-Fingerprint` over the body. Any token may rotate, and `Set-Cookie: t=…` can carry a
+new exchangeable token. Error `4111` means the refresh token expired and the user must sign in again.
 
 ### Fingerprint gate
 
-When the app identity or the key pieces are out of date, CCI answers with code `9035`, `9036`, or `9037`. HKC and evcc
-then retry once on Hyundai's older, unsigned `/domain/api` sign-in.
+Outdated app identity or key pieces trigger codes `9035`, `9036`, or `9037`. HKC and evcc fall back once to the older
+unsigned `/domain/api` sign-in.
 
 ## Vehicle API
 
@@ -129,46 +123,46 @@ then retry once on Hyundai's older, unsigned `/domain/api` sign-in.
 
 | Header | Value |
 |---|---|
-| `Authorization` | `Bearer` and the vehicle API token |
-| `ccsp-service-id` | The CCSP service ID |
-| `ccsp-application-id` | The CCSP application ID |
-| `ccsp-device-id` | The device ID |
-| `Stamp` | Base64 of `APPLICATION_ID:TIME` XORed byte by byte with the stamp key |
-| `Ccuccs2protocolsupport` | The car's `ccuCCS2ProtocolSupport` flag, `0` or `1` |
+| `Authorization` | `Bearer` + vehicle API token |
+| `ccsp-service-id` | CCSP service ID |
+| `ccsp-application-id` | CCSP application ID |
+| `ccsp-device-id` | Device ID |
+| `Stamp` | Base64 of `APPLICATION_ID:TIME` XORed byte-by-byte with stamp key |
+| `Ccuccs2protocolsupport` | Car's `ccuCCS2ProtocolSupport` flag (`0` or `1`) |
 | `User-Agent` | `okhttp/3.12.0` |
 
-evcc and bluelinky write the stamp time in milliseconds; HKC writes it in seconds.
+evcc and bluelinky encode stamp time in milliseconds; HKC uses seconds.
 
-Responses wrap the data: `retCode` (`S` or `F`), `resCode`, `resMsg`, and `msgId` for commands.
+Responses wrap data with `retCode` (`S` or `F`), `resCode`, `resMsg`, and `msgId` for commands.
 
 ### Endpoints
 
-All paths are on the vehicle API host. `ID` is the `vehicleId` from the vehicle list, not the VIN.
+All paths are on the vehicle API host. `ID` is `vehicleId`, not the VIN.
 
 | Request | Content |
 |---|---|
-| `GET /api/v1/spa/vehicles` | Vehicles: `vehicleId`, `vin`, `nickname`, `vehicleName`, `type` (`EV`, `PHEV`, `PE`, `HEV`, or `GN`), `year`, and `ccuCCS2ProtocolSupport` |
-| `GET /api/v1/spa/vehicles/ID/ccs2/carstatus/latest` | The cached status of a CCS2 car: battery, range, charging, climate, doors, and position in one tree |
-| `GET /api/v2/spa/vehicles/ID/status/latest` | The cached status of an older car, in the `vehicleStatus` shape (evcc uses the `v1` path) |
-| `GET /api/v1/spa/vehicles/ID/location/park` | The last parked position |
-| `GET /api/v1/spa/vehicles/ID/ccs2/carstatus` | Asks a CCS2 car for fresh status |
-| `GET /api/v1/spa/vehicles/ID/status` and `…/location` | Asks an older car for fresh status or position |
-| `GET /api/v1/spa/notifications/ID/records` | The outcome of recent commands |
+| `GET /api/v1/spa/vehicles` | Vehicles (`vehicleId`, `vin`, `nickname`, `vehicleName`, `type`, `year`, `ccuCCS2ProtocolSupport`) |
+| `GET /api/v1/spa/vehicles/ID/ccs2/carstatus/latest` | Cached CCS2 status (battery, range, charging, climate, doors, location) |
+| `GET /api/v2/spa/vehicles/ID/status/latest` | Cached legacy `vehicleStatus` (evcc uses `v1`) |
+| `GET /api/v1/spa/vehicles/ID/location/park` | Last parked location |
+| `GET /api/v1/spa/vehicles/ID/ccs2/carstatus` | Request fresh CCS2 status |
+| `GET /api/v1/spa/vehicles/ID/status`, `…/location` | Request fresh legacy status / location |
+| `GET /api/v1/spa/notifications/ID/records` | Recent command outcomes |
 
 ### Commands
 
-| Command | CCS2 cars | Older cars |
+| Command | CCS2 | Legacy |
 |---|---|---|
-| Start climate | `POST /api/v2/spa/vehicles/ID/ccs2/control/temperature` with `command` `start` and `hvacTemp` in degrees | `POST /api/v1/spa/vehicles/ID/control/temperature` with `action` `start` and a hexadecimal `tempCode` |
-| Stop climate | The same path with `command` `stop` | The same path with `action` `stop` |
-| Start or stop charging | `POST /api/v2/spa/vehicles/ID/ccs2/control/charge` with `command` `start` or `stop` | `POST /api/v1/spa/vehicles/ID/control/charge` with `action` and `deviceId` |
-| Set charge limits | `POST /api/v1/spa/vehicles/ID/charge/target` with `targetSOClist`, one entry per plug type (`0` DC, `1` AC) | The same |
+| Start climate | `POST /api/v2/spa/vehicles/ID/ccs2/control/temperature` (`command: "start"`, `hvacTemp`) | `POST /api/v1/spa/vehicles/ID/control/temperature` (`action: "start"`, hex `tempCode`) |
+| Stop climate | Same path (`command: "stop"`) | Same path (`action: "stop"`) |
+| Start / stop charge | `POST /api/v2/spa/vehicles/ID/ccs2/control/charge` (`command: "start"` / `"stop"`) | `POST /api/v1/spa/vehicles/ID/control/charge` (`action`, `deviceId`) |
+| Set charge limits | `POST /api/v1/spa/vehicles/ID/charge/target` (`targetSOClist`: `0` DC, `1` AC) | Same |
 
-The climate range is 14 to 31.5 °C in steps of 0.5 °C. Older cars take it as a code: the index into that range, in
-hexadecimal, followed by `H` (HKC `ApiImplType1.py`). Charge limits are 50 to 100 percent in steps of 10.
+Climate range: 14–31.5 °C in 0.5 °C steps. Legacy cars encode it as the hex step index followed by `H` (HKC
+`ApiImplType1.py`). Charge limits: 50–100% in 10% steps.
 
-HKC sends a CCS2 car's climate and charge commands with an extra header, `AuthorizationCCSP`, that carries a control token.
-bluelinky sends it for every car; the app follows HKC.
+HKC attaches `AuthorizationCCSP` (control token) only to CCS2 climate/charge commands; bluelinky sends it on all cars. This
+app follows HKC.
 
 ### PIN and control token
 
@@ -179,61 +173,58 @@ Content-Type: application/json
 {"deviceId": DEVICE_ID, "pin": PIN}
 ```
 
-A right PIN returns `controlToken` and `expiresTime`, a lifetime of about 10 minutes. A wrong PIN returns `isMatched`
-`false` and `remainCountOnFailedInfo.remainCount`, or `resCode` `4003`. HKC `GspaApiEU.py` records that Hyundai locks the PIN
-after five wrong attempts, with `remainCount` counting down from four. Error `4032` means the control token is no longer valid.
+A valid PIN returns `controlToken` and `expiresTime` (~10 minutes). Wrong PINs return `isMatched: false` and
+`remainCountOnFailedInfo.remainCount`, or `resCode: 4003`. HKC notes the PIN locks after five wrong attempts
+(`remainCount` counts down from 4). `4032` means the control token expired.
 
 ### Command outcomes
 
-A command returns a `msgId`. In the records, the entry whose `recordId` equals that `msgId` has a `result`: `success`,
-`fail`, `non-response`, or nothing while the car hasn't answered. Requests for fresh status don't appear in the records.
+Commands return a `msgId`. Match it against `recordId` in `/notifications/ID/records` and read `result`: `success`,
+`fail`, `non-response`, or empty while pending. Fresh-status requests don't appear in records.
 
 ## Quotas
 
-Hyundai limits the number of requests per account each day. HKC maps `resCode` `5091` ("Exceeds number of requests") to a
-rate-limit error and points to the bluelinky wiki for the figures. Requests for fresh status wake the car's modem, so they
-count most. evcc limits password sign-ins to one every 15 minutes after a rejected refresh.
+Hyundai enforces daily per-account request limits (`resCode` `5091` = "Exceeds number of requests"). Refresh commands wake
+the car's modem and count heaviest. evcc limits password sign-ins to once per 15 minutes after a rejected refresh.
 
 ## Rotation risk
 
-The fingerprint key pieces and app identity come from one build of the Android OneApp. When Hyundai stops accepting that
-build, sign-in and refresh fail with `9035`, `9036`, or `9037`, and the app shows "Hyundai changed its sign-in and the app
-needs an update."
+When Hyundai drops support for the OneApp build in `HyundaiConstants.kt`, sign-in and refresh fail with `9035`, `9036`, or
+`9037`, and the app shows `"Hyundai changed its sign-in. Update this app and try again."`
 
-To update the constants, follow these steps:
+To update:
 
-1. Read the latest `cci_fingerprint.py` and `KiaUvoApiEU.py` in HKC, and `vehicle/bluelink/cci.go` and
-   `vehicle/bluelink.go` in evcc.
-2. Copy the changed values into `HyundaiConstants.kt`, and update the source comments.
-3. If the fingerprint's message or key order changed, update `CciFingerprint` in `HyundaiSigning.kt` and the vectors in
+1. Check latest `cci_fingerprint.py` and `KiaUvoApiEU.py` in HKC, plus `vehicle/bluelink/cci.go` and `vehicle/bluelink.go`
+   in evcc.
+2. Copy updated values and source comments into `HyundaiConstants.kt`.
+3. If the fingerprint input order changed, update `CciFingerprint` in `HyundaiSigning.kt` and vectors in
    `HyundaiSigningTest.kt`.
-4. Run the `:providers:hyundai` tests on Android and iOS.
+4. Run `:providers:hyundai` tests on Android and iOS.
 
 ## App behaviour
 
-The `:providers:hyundai` module supports Hyundai Europe only. Kia and Genesis use the same platform with other constants, and
-the app doesn't support them.
+`:providers:hyundai` covers Hyundai Europe only (not Kia or Genesis).
 
-| Step | What the app does |
+| Area | Behaviour |
 |---|---|
-| Sign-in | Steps 1 to 4 of [Sign-in](#sign-in), with the password encrypted by the platform's RSA (`javax.crypto` on Android, Security on iOS). Terms to accept and the fingerprint gate each have their own message. |
-| Older sign-in | Not implemented. The app doesn't fall back to the unsigned `/domain/api` sign-in when the gate rejects it. |
-| Device | A random UUID per sign-in, as HKC does when it can't register a device. The app doesn't register for push notifications. |
-| Stored session | The seven CCI tokens, the vehicle API token and its expiry, and the device ID, encrypted on the device. Never the password, and never the PIN. |
-| Refresh | Six minutes before the vehicle API token expires, or after a `401`, `7501`, or "Token is expired". The app stores the rotated CCI tokens before it uses them. A rejected refresh signs the owner out. |
-| Vehicles | Every car in the account. Electric and plug-in hybrid cars (`EV`, `PHEV`, and `PE`) get battery, charge limits, and commands. Other cars show cockpit, location, and climate status only, with no commands. |
-| Status | The CCS2 status for every car, as HKC does. For an older car, `5031` or an empty answer falls back to `status/latest`. One status read serves all sections for 5 seconds. Times without a zone are read as Central European time. |
-| Charge history | Not available. |
-| Commands | Climate start and stop, charge start and stop, charge limits, and requests for fresh battery or position. No lock, unlock, horn, or lights. |
-| PIN | Asked for in a sheet when a CCS2 car's command needs a control token. The token stays in memory for up to 10 minutes. The app stops asking when one more wrong PIN would lock it. The count is kept in memory only. |
-| Command outcome | The notification records. Requests for fresh status are confirmed by reading the car's state again. |
+| Sign-in | Steps 1–4 of [Sign-in](#sign-in) using platform RSA (`javax.crypto` / Security). Dedicated errors for terms and fingerprint gate. |
+| Legacy sign-in | Not implemented (no fallback to unsigned `/domain/api`). |
+| Device ID | Random UUID per sign-in; no push registration. |
+| Stored session | Encrypted CCI tokens, vehicle API token + expiry, and device ID. Never password or PIN. |
+| Refresh | 6 minutes before expiry, or on `401`, `7501`, or `"Token is expired"`. Persists rotated tokens before use. Rejected refresh signs out. |
+| Vehicles | Lists all cars. `EV`, `PHEV`, and `PE` get battery, charge limits, and commands; others show cockpit, location, and climate only. |
+| Status | Tries CCS2 first; falls back to `status/latest` for legacy cars on `5031` or empty response. Shared across sections for 5 s. Naive timestamps parsed as CET. |
+| Charge history | Not supported. |
+| Commands | Climate start/stop, charge start/stop, charge limits, refresh battery/location. No lock/unlock or horn/lights. |
+| PIN | Prompted in a sheet when a CCS2 command needs a control token. Kept in memory for ~10 min. Stops prompting when one wrong attempt would lock it (count in memory only). |
+| Confirmation | Polls notification records; refresh commands confirm by re-reading car state. |
 
-### Differences between the sources
+### Differences across sources
 
-| Question | HKC | evcc or bluelinky | The app |
+| Question | HKC | evcc / bluelinky | This app |
 |---|---|---|---|
 | Stamp time | Seconds | Milliseconds | Milliseconds |
-| `expiresTime` of the vehicle API token | Lifetime in seconds | Unix time | A value of 1,000,000,000 or more is a Unix time; a smaller one is a lifetime |
-| Status endpoint | CCS2 for every car | Chosen by the CCS2 flag, with a CCS2 fallback on `5031` (evcc) | CCS2 first, then `status/latest` for older cars |
-| Older cars' status path | Not used | `v1` (evcc), `v2` (bluelinky) | `v2` |
-| Control token | CCS2 commands only | Every command (bluelinky) | CCS2 commands only |
+| `expiresTime` | Lifetime (s) | Unix time | `>= 1,000,000,000` treated as Unix time, else lifetime |
+| Status endpoint | CCS2 always | Flag-based, CCS2 fallback on `5031` (evcc) | CCS2 first, then `status/latest` for legacy cars |
+| Legacy status path | Unused | `v1` (evcc), `v2` (bluelinky) | `v2` |
+| Control token | CCS2 only | All commands (bluelinky) | CCS2 only |

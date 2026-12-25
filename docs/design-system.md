@@ -1,125 +1,119 @@
 # Design system
 
-The app uses Material 3 Expressive with Compose Multiplatform on Android and iOS. This page describes the rules that the code
-can't show. For the values and the components, see the `theme`, `component`, `format`, and `haptics` packages in the `:app:ui`
-module.
+The app uses Material 3 Expressive with Compose Multiplatform on Android and iOS. Concrete tokens and components live in
+`:app:ui` (`theme`, `component`, `format`, `haptics`).
 
 ## Principles
 
-1. **One hero per screen.** Each screen shows one main reading or action. Only that element gets an expressive shape, the hero
-   numeral, and ambient motion.
-2. **Shape and colour show the state, and text confirms it.** Never rely on colour alone.
-3. **Every action has a text label.** The exceptions are the back arrow and the close icon.
-4. **Motion reports a change.** Something moves only when the owner acts, a value changes, or the car is doing something.
-5. **Show what the server said.** When a call fails, show the endpoint and the status.
+1. **One hero per screen.** One main reading or action gets an expressive shape, the hero numeral, and ambient motion.
+2. **Shape and colour show state; text confirms it.** Never rely on colour alone.
+3. **Label every action.** Exceptions: back arrow and close icon.
+4. **Motion reports change.** Animate only when the user acts, a value changes, or the car is actively doing something.
+5. **Show what the server said.** Failed calls display the endpoint and status.
 
 ## Colour
 
-Use the roles in `MaterialTheme.colorScheme`, never a literal colour, and pair each container with its own content role. The
-scheme is dynamic on Android 12 and higher. Elsewhere, the app uses the fallback scheme in `Color.kt`.
+Use `MaterialTheme.colorScheme` roles, never literal colours, and pair each container with its matching content role. Dynamic
+colour is used on Android 12+; elsewhere the fallback scheme in `Color.kt` applies.
 
-| Role | Meaning in this app |
+| Role | Meaning |
 |---|---|
-| `surfaceContainerHigh` | A group of related content |
-| `surfaceContainerHighest` | An item inside a group, or a neutral status |
-| `primaryContainer` | The hero at rest |
-| `primary` | The main action, and positive status |
-| `secondaryContainer` | Selection, supporting emphasis, and empty states |
-| `tertiary`, `tertiaryContainer` | The car is doing something, such as charging. Don't use these roles for anything else. |
-| `errorContainer` | A call failed |
+| `surfaceContainerHigh` | Group of related content |
+| `surfaceContainerHighest` | Item inside a group, or neutral status |
+| `primaryContainer` | Hero at rest |
+| `primary` | Primary action and positive status |
+| `secondaryContainer` | Selection, supporting emphasis, empty states |
+| `tertiary`, `tertiaryContainer` | Active car state (e.g. charging) — reserve for this |
+| `errorContainer` | Failed call |
 
-Separate content with surface containers, not with borders or dividers.
+Separate content with surface containers rather than borders or dividers.
 
 ## Typography
 
-All text uses Google Sans Flex, except for server output, which uses Google Sans Code. The voices in `Type.kt` differ by the
-font's variable axes.
+Interface text uses Google Sans Flex; server output uses Google Sans Code. Voices in `Type.kt` differ by variable font axes.
 
-- Use a numeral style from `KamereonTheme.type` for a reading from the car. A number inside a sentence uses the sentence's
-  style.
-- Put the unit in the `unit` or `unitLarge` style, on the numeral's baseline.
-- Use the code styles only for text that the server sends or receives.
-- Use `numeralHero` and `nameplate` once per screen at most.
-- Emphasise one element in a group at most.
-- Use sentence case. The model name in the car banner is the only text in all capitals.
+- Use `KamereonTheme.type` numeral styles for car readings; inline numbers in sentences keep the sentence style.
+- Pair units with `unit` or `unitLarge`, aligned to the numeral baseline.
+- Reserve code styles for server requests and responses.
+- Limit `numeralHero` and `nameplate` to once per screen.
+- Emphasise at most one element per group.
+- Use sentence case (the car banner model name is the only all-caps text).
 
 ## Shape
 
-`StateShapes` gives each expressive shape one meaning, such as `Charging` or `Unsupported`. Choose a shape by its meaning, not
-by its look.
+`StateShapes` maps each expressive shape to one meaning (e.g. `Charging`, `Unsupported`). Pick by meaning, not looks.
 
-- Draw state shapes with `ShapeBadge`, at a square size.
-- Use one large state shape per screen region at most, and never use one in a repeated item.
-- Keep text inside the middle 60% of the shape.
+- Draw state shapes square with `ShapeBadge`.
+- Limit large state shapes to one per screen region; never use them in repeated rows.
+- Keep text inside the central 60% of the shape.
 
-For other containers, use the corner sizes in `MaterialTheme.shapes`.
+Use `MaterialTheme.shapes` corner sizes for other containers.
 
 ## Motion
 
-- Use the springs in `MaterialTheme.motionScheme`. Don't write a custom `tween` or `spring` for an interaction. The fill of
-  `HoldToConfirmButton`, which follows real time, is the exception.
-- Use spatial springs for position, size, and shape, and effects springs for colour and opacity.
-- Spatial springs overshoot. Clamp a value that has a hard limit, such as a progress fraction.
-- Check `KamereonTheme.reducedMotion` before you start a repeating animation. Motion that follows the owner's finger can stay.
+- Use `MaterialTheme.motionScheme` springs instead of custom `tween` or `spring` specs. Exception: `HoldToConfirmButton`'s
+  real-time fill.
+- Use spatial springs for position, size, and shape; effects springs for colour and opacity.
+- Spatial springs overshoot — clamp bounded values such as progress fractions.
+- Respect `KamereonTheme.reducedMotion` before starting repeating animations. Direct drag/scroll motion can stay.
 
 ## Haptics
 
-Send haptics through `LocalAppHaptics`, so that each pattern keeps one meaning. Use them when a value steps, a limit is
-reached, or a command succeeds or fails. Always pair a haptic with a visual change.
+Send haptics through `LocalAppHaptics` so each pattern keeps one meaning: value steps, limits hit, and command success or
+failure. Always pair a haptic with a visual change.
 
-Don't add haptics to navigation, sheets, dialogs, scrolling, or plain button taps.
+Do not add haptics to navigation, sheets, dialogs, scrolling, or plain button taps.
 
 ## Layout
 
-- Use the `Space` tokens, which follow a 4 dp grid.
-- Order a top-level screen as follows: app bar, hero, main action, and then groups of supporting content.
-- Use one `ActionSize.Large` button per screen at most, and don't mix sizes in a button group.
-- Align content to the start. Centre only a hero or a state message.
-- Limit a single-pane layout to 640 dp. Windows of 600 dp or wider use a navigation rail.
+- Use `Space` tokens (4 dp grid).
+- Top-level screen order: app bar, hero, primary action, then supporting groups.
+- At most one `ActionSize.Large` button per screen; don't mix sizes inside a button group.
+- Align content to start; centre only heroes and state messages.
+- Cap single-pane width at 640 dp. Windows 600 dp or wider use a navigation rail.
 
 ## States
 
-Every value from the car is a `Loadable`. Show each case as follows:
+Every value from the car is wrapped in `Loadable`:
 
 | State | Presentation |
 |---|---|
-| `Idle`, `Loading` | `SectionLoading`, with a description |
-| `Ready` | The content. It stays visible during a refresh. |
-| `Empty` | `StateMessage`: say that there's no data yet, and what adds some |
-| `Unsupported` | `UnsupportedTile` for a section, or `StateMessage` for a whole screen, with **Check again** |
-| `Failed` | `ProblemNote` over an earlier value, or `StateMessage` when there's none, with **Try again** |
+| `Idle`, `Loading` | `SectionLoading` with a description |
+| `Ready` | Content (kept visible during refresh) |
+| `Empty` | `StateMessage` explaining there's no data yet and what populates it |
+| `Unsupported` | `UnsupportedTile` for a section, or full-screen `StateMessage`, with **Check again** |
+| `Failed` | `ProblemNote` over stale data, or `StateMessage` with **Try again** |
 
 ### Commands
 
-`CommandStatus` shows a command's progress under the button that sent it.
+`CommandStatus` renders progress directly under the button that sent the command:
 
 | Progress | Presentation |
 |---|---|
-| `Sending`, `WaitingForCar` | The button stays busy |
-| `Confirmed` | A snackbar that uses the button's verb: **Start climate** leads to "Climate started" |
-| `Unconfirmed`, `Failed` | An inline note that stays until the owner closes it, repeats the command, or switches car |
+| `Sending`, `WaitingForCar` | Button stays busy |
+| `Confirmed` | Snackbar echoing the button verb (**Start climate** → "Climate started") |
+| `Unconfirmed`, `Failed` | Inline note until dismissed, retried, or the user switches car |
 
-- Before the owner sends a command that wakes the car, say that it uses the 12 V battery.
-- Use `HoldToConfirmButton` for a noticeable action that the owner can't undo, such as **Sound horn**. Say in the text above
-  the button that it needs a hold. Assistive technologies and keyboards activate it without a hold.
+- Before a command that wakes the car, warn that it uses the 12 V battery.
+- Use `HoldToConfirmButton` for noticeable, irreversible actions (e.g. **Sound horn**). Tell the user above the button to
+  hold it. Assistive technologies and keyboards trigger it without holding.
 
 ## Writing
 
-- Use the owner's words: "Charge limit", not "minimum-charge-limit".
-- Name a button after its action: **Start climate**, not **OK**.
-- In an error, say what happened and what to do next.
-- Show distances with the `distance` functions, which follow the owner's choice of kilometres or miles. Other values keep the
-  car's units.
+- Use plain user-facing terms ("Charge limit", not "minimum-charge-limit").
+- Label buttons with their action (**Start climate**, not **OK**).
+- Errors explain what happened and what to do next.
+- Format distances with the `distance` helpers (respecting km/mi preference); keep other values in the car's units.
 
 ## Accessibility
 
-- Make every interactive element at least 48 dp in each direction.
-- Give a hero reading one content description, such as "Battery 62 percent, charging".
-- Describe distances with `distanceDescription`, so that a screen reader says "miles", not "mi".
-- Let text scale with the system font size. A hero numeral can shrink to fit, but it must not clip.
+- Minimum 48 dp touch targets on interactive elements.
+- Single content description on hero readings (e.g. "Battery 62 percent, charging").
+- Describe distances with `distanceDescription` so screen readers say "miles", not "mi".
+- Support system font scaling. Hero numerals may shrink to fit, but must never clip.
 
-## Extend the system
+## Extending the system
 
-- Before you add a colour meaning or a state shape, check that no existing one fits, and update this page.
-- Add text styles to `ExtendedTypography`, not to a screen.
-- Move a component to `:app:ui` when a second feature needs it.
+- Check existing colour meanings and state shapes before adding new ones, and update this doc when you do.
+- Add text styles to `ExtendedTypography`, not inline on screens.
+- Move a component to `:app:ui` once a second feature needs it.

@@ -1,35 +1,35 @@
 # Nissan vehicles
 
-The endpoints that answer, and the fields that they return, depend on the car's platform generation and active services.
+Endpoint support and returned fields depend on platform generation and active services.
 
-Statements in this page are [verified](./README.md#verified-and-unverified-statements) unless marked otherwise.
+Everything here is [verified](./README.md#verified-and-unverified) unless marked otherwise.
 
-## Identify a car
+## Identifying a car
 
-Use the following fields of the [vehicle list](./nissan-endpoints.md#vehicle-list):
+From the [vehicle list](./nissan-endpoints.md#vehicle-list):
 
 | Field | Use |
 |---|---|
-| `modelCode` | The model |
-| `canGeneration` | The platform generation. Pass it as `canGen` to the battery endpoint. |
-| `ccsGen`, `crossBadged` | The platform family. `crossBadged` appears to mark a Renault-built car (unverified). |
-| `iceEvFlag` | `EV` for an electric car |
-| `services` | The car's services and their activation states |
+| `modelCode` | Model identifier |
+| `canGeneration` | Platform generation (passed as `canGen` to the battery endpoint) |
+| `ccsGen`, `crossBadged` | Platform family (`crossBadged` appears to mark Renault-built cars — unverified) |
+| `iceEvFlag` | `EV` for electric cars |
+| `services` | Service IDs and activation states |
 
-Don't use `modelName` to choose behaviour: two generations of Leaf both report `Leaf`.
+Don't branch on `modelName` — both Leaf generations report `Leaf`.
 
 ### Model codes
 
 | `modelCode` | Car | Verified |
 |---|---|---|
 | `HTB` | Micra EV | Yes |
-| `ZE1`, `ZE1-P` | Leaf, second generation | `ZE1-P` only |
-| `ZE2`, `ZE2-1` | Leaf, third generation | `ZE2-1` only |
+| `ZE1`, `ZE1-P` | Leaf (2nd gen) | `ZE1-P` only |
+| `ZE2`, `ZE2-1` | Leaf (3rd gen) | `ZE2-1` only |
 | `FE0`, `FE0-24` | Ariya | No |
 
-Match on the prefix, because a code can have a suffix.
+Match by prefix, as codes can have suffixes.
 
-## Differences between models
+## Model differences
 
 | | `HTB` | `ZE1-P` | `ZE2-1` |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Match on the prefix, because a code can have a suffix.
 | Charge limit | `403` | `403` | Yes |
 | Trip history | `403` | Unknown | Unknown |
 
-These results can vary with a car's active services.
+Results can vary depending on active services.
 
 ### Battery fields
 
@@ -58,21 +58,21 @@ These results can vary with a car's active services.
 | `batteryAvailableEnergy` | No | No | Yes |
 | `batteryBarLevel` | No | Yes | No |
 
-For the range, use `batteryAutonomy` when it's more than `0`, then `rangeHvacOff`, and then `rangeHvacOn`.
+Pick range in order: `batteryAutonomy` (if `> 0`), then `rangeHvacOff`, then `rangeHvacOn`.
 
 ### Climate and mileage fields
 
-All three models return `hvacStatus`, `lastUpdateTime`, and `totalMileage`. `HTB` and `ZE2-1` also return
-`internalTemperature`. `ZE2-1` also returns `targetTemperature` and the defrost, seat, and steering wheel fields.
+All three models return `hvacStatus`, `lastUpdateTime`, and `totalMileage`. `HTB` and `ZE2-1` add `internalTemperature`;
+`ZE2-1` adds `targetTemperature` plus defrost, seat, and steering wheel fields.
 
 ## Service IDs
 
-A service is active when its `activationState`, or `state` in some responses, is `ACTIVATED`.
+A service is active when `activationState` (or `state`) is `ACTIVATED`.
 
-The numbering differs between models. `HTB` and `ZE1-P` use the IDs in the following table. `ZE2-1` mostly uses the 800 and 900
-ranges, so a check for a classic ID finds nothing on that model. Treat services as a hint, and decide from the endpoint answers.
+`HTB` and `ZE1-P` use the classic IDs below. `ZE2-1` mostly uses the 800–900 range, so checking classic IDs won't match
+it. Treat service IDs as hints and trust endpoint responses.
 
-The following names are unverified:
+Service names below are unverified:
 
 | ID | Name | ID | Name |
 |---|---|---|---|
@@ -85,11 +85,10 @@ The following names are unverified:
 | `299` | Charging start | `366` | Climate on and off |
 | `303` | Charging stop | | |
 
-On `ZE2-1`, `895` covers the charge schedule, `896` covers the climate schedule, and `907` covers climate (unverified).
+On `ZE2-1`, `895` is charge schedule, `896` is climate schedule, and `907` is climate (unverified).
 
-## Choose an endpoint
+## Endpoint selection
 
-1. Call `BFF/v3/cars/{vin}/battery-status` with `canGen` first.
-2. If that call fails, fall back to `CAR/v1/cars/{vin}/battery-status`. Its fields have different names. See
-   [Battery](./nissan-endpoints.md#battery).
-3. Treat `403` on an optional endpoint as "this car doesn't support it", and `404` as "no data yet".
+1. Call `BFF/v3/cars/{vin}/battery-status` with `canGen`.
+2. On failure, fall back to `CAR/v1/cars/{vin}/battery-status` (see [Battery](./nissan-endpoints.md#battery)).
+3. Treat `403` on optional endpoints as unsupported and `404` as no data yet.

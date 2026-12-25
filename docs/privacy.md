@@ -2,42 +2,40 @@
 
 Last updated: December 22, 2026
 
-Kamereon Browser is an unofficial app for viewing and controlling your connected car.
+Kamereon Browser is an unofficial app for viewing and controlling connected cars.
 
-**The developer doesn't collect any of your data.** The app has no server of its own, no ads, no analytics, and no tracking.
+**The developer does not collect any of your data.** There is no app backend, no ads, no analytics, and no tracking.
 
 ## What the app sends
 
-The app sends the following data directly to your car maker, over an encrypted connection:
+Data goes directly to your car manufacturer over an encrypted connection:
 
-- Your email address and password, when you sign in.
-- Your PIN, if your car maker asks for one.
-- Requests for your car's data, such as its battery level and location, and the commands that you choose to send.
+- Your email and password when you sign in.
+- Your PIN, if your manufacturer asks for one.
+- Requests for vehicle data (such as battery level and location) and any commands you send.
 
-Your car maker's own privacy policy covers what it does with this data.
+Your manufacturer's privacy policy governs how they handle this data.
 
-If you open your car's location on a map, your maps app receives that location. Demo mode uses made-up cars and doesn't contact a
-car maker.
+If you open your car's location in a maps app, that app receives the coordinates. Demo mode uses made-up cars and makes no
+network requests to any manufacturer.
 
-## What the app stores on your device
+## What the app stores locally
 
-- Encrypted sign-in tokens, which keep you signed in. The app never stores your password or PIN.
-- Your settings, such as the distance unit and the names that you give your cars. Settings for a car are stored with its
-  vehicle identification number (VIN).
-- A list of recent requests to your car maker, to help with troubleshooting. It's kept in memory only, and it's cleared when the
-  app closes. The app hides sign-in tokens and personal identifiers that it recognises.
+- Encrypted sign-in tokens to keep you signed in. Passwords and PINs are never stored.
+- Preferences such as distance unit and custom car names. Per-car settings are keyed by vehicle identification number (VIN).
+- Recent requests to your manufacturer in the call inspector, kept in memory only and cleared when the app closes. Known
+  tokens and personal identifiers are redacted.
 
-If you turn on device backups, Apple or Google might include the app's stored data in your backup.
+If device backups are enabled, Apple or Google may include the app's stored data in your backup.
 
-## How to delete your data
+## Deleting your data
 
-To delete an account's data from your device, sign out of that account in the app. Sign out before you uninstall the app, because
-an iPhone or iPad can keep sign-in tokens after you delete an app.
+Sign out of an account in the app to remove its local data. On iOS, sign out before uninstalling — the Keychain can retain
+sign-in tokens after an app is deleted.
 
-To delete data that your car maker holds, contact your car maker.
+To delete data held by your car manufacturer, contact them directly.
 
 ## Changes and contact
 
-Changes to this policy appear on this page. If you have a question, open an issue on
-[the project's GitHub page](https://github.com/davwheat/kamereon-browser/issues). Don't include personal information, because
-issues are public.
+Updates to this policy are posted here. Questions can be raised on
+[GitHub Issues](https://github.com/davwheat/kamereon-browser/issues) — do not include personal data, as issues are public.

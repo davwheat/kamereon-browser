@@ -1,9 +1,9 @@
 # Nissan sign-in
 
-The app signs in to OneID with OAuth 2.0 (authorisation code with PKCE), and then exchanges the OneID ID token for a Kamereon
-token. All data calls use the Kamereon token.
+Sign-in uses OneID (OAuth 2.0 authorisation code with PKCE), then exchanges the OneID ID token for a Kamereon token used
+on all data calls.
 
-Statements in this page are [verified](./README.md#verified-and-unverified-statements) unless marked otherwise.
+Everything here is [verified](./README.md#verified-and-unverified) unless marked otherwise.
 
 ## Hosts
 
@@ -23,7 +23,7 @@ Statements in this page are [verified](./README.md#verified-and-unverified-state
 | `redirect_uri` | `com://wso2.service.nci` |
 | `scope` | `openid name profile email offline_access` |
 
-There's no client secret.
+There is no client secret.
 
 ## Sign in
 
@@ -43,19 +43,18 @@ GET https://login.mynissan-account.com/oauth2/authorize
   &client=mynissanapp
 ```
 
-Replace `CODE_CHALLENGE` with the SHA-256 hash of the code verifier. The verifier is 32 random bytes. Encode both as URL-safe
-Base64 without padding.
+`CODE_CHALLENGE` is the SHA-256 hash of a 32-byte random verifier, both encoded as unpadded URL-safe Base64.
 
-Two optional parameters help a client that doesn't use a web view:
+Useful optional parameters when not using a web view:
 
 | Parameter | Effect |
 |---|---|
-| `response_mode=form_post` | OneID returns the code in an HTML page instead of a redirect to `com://…`. |
-| `prompt=login` | OneID shows the sign-in form even when the cookie jar holds a session. Without it, a second account's sign-in can reuse the first account's session. |
+| `response_mode=form_post` | Returns the code in an HTML page instead of redirecting to `com://…` |
+| `prompt=login` | Forces the login form even if cookies hold a session (avoids reusing a previous account) |
 
-### 2. Post the credentials
+### 2. Post credentials
 
-The response is an HTML page with a form whose ID is `loginForm`. Post the form to `commonauth`:
+The response contains an HTML form with ID `loginForm`. Post it to `commonauth`:
 
 ```
 POST https://login.mynissan-account.com/commonauth
@@ -66,22 +65,20 @@ Referer: SIGN_IN_PAGE_URL
 sessionDataKey=...&regionCode=...&userName=EMAIL&username=REGION_CODE/EMAIL&password=PASSWORD
 ```
 
-- Send the cookies from step 1.
-- Copy every hidden input of the form, including `sessionDataKey` and `regionCode`.
-- Send the email address in `userName`, and `REGION_CODE/EMAIL` in `username`. The page's script builds the second value.
-- Use an HTML parser. The page mixes single and double quotes, and it can omit the space between attributes.
+- Reuse cookies from step 1 and copy all hidden inputs (`sessionDataKey`, `regionCode`, etc.).
+- Send `EMAIL` in `userName` and `REGION_CODE/EMAIL` in `username`.
+- Use an HTML parser — the markup mixes single/double quotes and occasionally omits spaces between attributes.
 
 ### 3. Read the authorisation code
 
 | Outcome | Response |
 |---|---|
-| Success with `form_post` | `200` with a page that contains `<input type="hidden" name="code"value="CODE"/>` |
-| Success without `form_post` | `302` with `Location: com://wso2.service.nci?code=CODE&…` |
-| Wrong credentials | `200` with the sign-in form again |
-| Other failure (unverified) | An `error` parameter instead of `code` |
+| Success (`form_post`) | `200` with `<input type="hidden" name="code"value="CODE"/>` |
+| Success (redirect) | `302` with `Location: com://wso2.service.nci?code=CODE&…` |
+| Wrong credentials | `200` returning the login form again |
+| Other failure (unverified) | `error` parameter instead of `code` |
 
-Turn off automatic redirects for this call. OkHttp doesn't follow a redirect to an unknown scheme, and `URLSession` fails with
-`NSURLErrorDomain -1002`.
+Disable automatic redirects: OkHttp won't follow unknown schemes, and `URLSession` fails with `NSURLErrorDomain -1002`.
 
 ### 4. Exchange the code for OneID tokens
 
@@ -96,7 +93,7 @@ grant_type=authorization_code&client_id=CLIENT_ID&redirect_uri=com://wso2.servic
 { "access_token": "…", "refresh_token": "…", "id_token": "…", "token_type": "…", "expires_in": 3600 }
 ```
 
-Keep the `id_token`.
+Keep `id_token`.
 
 ### 5. Get the Kamereon token
 
@@ -106,8 +103,8 @@ Authorization: ID_TOKEN
 Content-Type: application/vnd.api+json
 ```
 
-Send the ID token without a `Bearer` prefix, and send no body. The response has the same shape as in step 4. Keep the
-`access_token` and the `refresh_token`.
+Send `ID_TOKEN` without a `Bearer` prefix and with no body. The response has the same shape as step 4; keep
+`access_token` and `refresh_token`.
 
 ## Refresh the Kamereon token
 
@@ -119,9 +116,9 @@ Content-Type: application/vnd.api+json
 {"scope":"openid profile vehicles"}
 ```
 
-Send the refresh token without a `Bearer` prefix. If the response has no `refresh_token`, keep the previous one (unverified).
+No `Bearer` prefix. If the response omits `refresh_token`, keep the old one (unverified).
 
-To revoke the token, send `POST bff-web/v1/oauth2/revoke/refresh-token?platform=Android` with the same `Authorization` value
+To revoke: `POST bff-web/v1/oauth2/revoke/refresh-token?platform=Android` with the same `Authorization` header
 (unverified).
 
 ## Headers on data calls
@@ -133,13 +130,12 @@ Accept: */*
 isNewKMREnvironment: TRUE
 ```
 
-- Send `isNewKMREnvironment` only to bff-web.
-- Send `Accept: */*`. bff-web answers `406` to `application/json` on `charges`, and to `application/vnd.api+json` on
-  `battery-status`.
-- Nissan calls need no API key.
+- Only send `isNewKMREnvironment` to `bff-web`.
+- Always send `Accept: */*`. `bff-web` returns `406` for `application/json` on `charges` and for `application/vnd.api+json`
+  on `battery-status`.
+- No API key is needed for Nissan calls.
 
-On a `401`, refresh the token once and repeat the call. Don't refresh on a `403`, which means that the car doesn't support the
-request.
+On `401`, refresh the token once and retry. Do not refresh on `403` — that means the car doesn't support the endpoint.
 
 ## User ID
 
@@ -147,5 +143,5 @@ request.
 GET https://alliance-platform-usersadapter-prod.apps.eu2.kamereon.io/user-adapter/v1/users/current
 ```
 
-The response has `userId` at the root of the JSON object, not under `data`. The [vehicle list](./nissan-endpoints.md#vehicle-list)
-needs it.
+`userId` sits at the root of the JSON response (not under `data`) and is required for the
+[vehicle list](./nissan-endpoints.md#vehicle-list).
